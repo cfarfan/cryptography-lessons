@@ -96,3 +96,97 @@ window.LESSONS.push({
     { title: 'Pseudo-random numbers – examples', url: 'https://cryptobook.nakov.com/secure-random-generators/pseudo-random-numbers-examples' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'entropy',
+  step: 4,
+  title: 'Entropy is counting guesses',
+  summary: 'An 8-letter random lowercase password has about 38 bits of entropy, four random words from a 7,776-word list about 52, and a random key 128: each bit doubles the guesses.',
+  nodes: [
+    { id: 'pw', label: '8 lowercase letters', sub: 'qmzvtrkb', kind: 'data', icon: 'edit', x: 150, y: 100, w: 230 },
+    { id: 'dw', label: '4 random words', sub: 'otter-lamp-ninth-grove', kind: 'data', icon: 'dice', x: 150, y: 270, w: 230 },
+    { id: 'key', label: '128-bit key', sub: 'random bytes', kind: 'data', icon: 'key', x: 150, y: 440, w: 230 },
+    { id: 'coin', label: 'One bit', sub: '2 choices · 10 bits = 1,024', kind: 'note', x: 560, y: 270, w: 230, hide: 1 },
+    { id: 'rig', label: 'Guessing rig', sub: '10¹⁰ guesses / s', kind: 'external', tag: 'attacker', icon: 'gpu', x: 780, y: 270, w: 210, appear: 1 },
+  ],
+  edges: [
+    { id: 'r-p', from: 'rig', to: 'pw', label: '2³⁸ tries', appear: 1 },
+    { id: 'r-d', from: 'rig', to: 'dw', label: '2⁵² tries', appear: 2 },
+    { id: 'r-k', from: 'rig', to: 'key', label: '2¹²⁸ tries', appear: 3 },
+  ],
+  steps: [
+    {
+      title: 'A bit is a coin flip',
+      text: [
+        'One random coin flip has two equally likely outcomes: one bit. Ten flips give 2¹⁰ = 1,024 outcomes.',
+        '<b>Entropy</b> counts how many equally likely values a secret could be, in bits. Every extra bit doubles the guesses an attacker needs.',
+      ],
+      focus: ['coin'],
+      states: { coin: 'pulse' },
+      metrics: [{ label: '1 bit', value: '2', tone: 'info' }, { label: '10 bits', value: '1,024', tone: 'info' }, { label: '20 bits', value: '≈ 1 million', tone: 'info' }],
+    },
+    {
+      title: '8 random lowercase letters: 38 bits',
+      text: [
+        'Each letter has 26 options, so 8 letters give 26⁸ ≈ 2×10¹¹ passwords. That is about 2³⁸: <b>38 bits</b>.',
+        'Against a fast hash at 10¹⁰ guesses per second, trying them all takes about 21 seconds.',
+      ],
+      focus: ['pw', 'rig', 'r-p'],
+      flows: [{ edge: 'r-p', label: 'guess', tone: 'bad', count: 3 }],
+      states: { pw: 'bad' },
+      metrics: [{ label: 'Entropy', value: '≈ 38 bits', tone: 'bad' }, { label: 'Time to try all', value: '≈ 21 s', tone: 'bad' }],
+    },
+    {
+      title: '4 random words: 52 bits',
+      text: [
+        'Roll dice to pick 4 words from a 7,776-word list (the <b>diceware</b> method). Each word adds log₂ 7,776 ≈ 12.9 bits; four give about 52.',
+        'Same rig: about 4 days. Behind a slow hash like bcrypt, far longer. And it is easy to remember.',
+      ],
+      focus: ['dw', 'rig', 'r-d'],
+      flows: [{ edge: 'r-d', label: 'guess', tone: 'warn', count: 3 }],
+      states: { dw: 'warn' },
+      metrics: [{ label: 'Entropy', value: '≈ 52 bits', tone: 'warn' }, { label: 'Time to try all', value: '≈ 4 days', tone: 'warn' }],
+    },
+    {
+      title: 'A 128-bit random key',
+      text: [
+        'A key of 16 random bytes from the CSPRNG has <b>128 bits</b>: 2¹²⁸ ≈ 3.4×10³⁸ values.',
+        'At 10¹⁰ guesses per second that is about 10²¹ years. Machines need keys; people need passphrases.',
+      ],
+      focus: ['key', 'rig', 'r-k'],
+      flows: [{ edge: 'r-k', label: 'guess', tone: 'good', count: 3 }],
+      states: { key: 'good' },
+      metrics: [{ label: 'Entropy', value: '128 bits', tone: 'good' }, { label: 'Time to try all', value: '≈ 10²¹ years', tone: 'good' }],
+    },
+    {
+      title: 'Only randomness counts',
+      text: [
+        'These numbers hold only if the secret was picked <b>at random</b>. "Sunshine1" is also 9 characters, but people pick it, so it sits near the top of every guess list.',
+        'Entropy measures how the secret was chosen, not how it looks.',
+      ],
+      focus: ['pw', 'dw', 'key', 'rig', 'r-p', 'r-d', 'r-k'],
+      flows: [{ edge: 'r-p', label: 'Sunshine1?', tone: 'bad' }, { edge: 'r-d', label: 'guess', tone: 'warn', delay: 0.4 }, { edge: 'r-k', label: 'guess', tone: 'good', delay: 0.8 }],
+      subs: { pw: 'Sunshine1: human-picked' },
+      states: { pw: 'bad', dw: 'warn', key: 'good' },
+      metrics: [{ label: '+1 bit', value: '2× guesses', tone: 'info' }, { label: '+10 bits', value: '≈ 1,000× guesses', tone: 'info' }],
+      takeaway: 'Entropy = log₂(equally likely choices). Each bit doubles the attacker\'s work.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A PIN has 6 random digits. About how many bits of entropy is that?',
+      options: ['6 bits', 'About 20 bits', 'About 60 bits', '128 bits'],
+      answer: 1,
+      why: '10⁶ = 1,000,000 values, and 2²⁰ ≈ 1,048,576, so about 20 bits. Small, which is why PINs need attempt limits.',
+    },
+    {
+      q: 'A password generator picks 5 random words from a 7,776-word list. About how many bits is that?',
+      options: ['About 39', 'About 52', 'About 65', 'About 128'],
+      answer: 2,
+      why: 'Each word adds log₂ 7,776 ≈ 12.9 bits, so 5 words give about 65 bits: 7,776 times more guesses than 4 words.',
+    },
+  ],
+  readMore: [
+    { title: 'Secure random generators', url: 'https://cryptobook.nakov.com/secure-random-generators' },
+  ],
+});
