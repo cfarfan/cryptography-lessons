@@ -196,3 +196,98 @@ window.LESSONS.push({
     { title: 'KDF: deriving a key from a password', url: 'https://cryptobook.nakov.com/mac-and-key-derivation/kdf-deriving-key-from-password' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'memory-hard-kdf',
+  step: 3,
+  title: 'Memory-hard KDFs: scrypt and Argon2',
+  summary: 'Argon2id with 64 MB and 3 passes takes about 0.5 s per login, and a 24 GB GPU can only run a few hundred guesses at once instead of thousands.',
+  nodes: [
+    { id: 'login', label: 'Your login', sub: 'one user, one try', kind: 'user', icon: 'user', x: 130, y: 110, w: 180, appear: 1 },
+    { id: 'argon', label: 'Argon2id', sub: '64 MB · 3 passes', kind: 'service', tag: 'KDF', icon: 'memory', x: 470, y: 110, w: 190, appear: 1 },
+    { id: 'mem', label: 'Memory', sub: 'filled, then re-read', kind: 'data', icon: 'layers', x: 810, y: 110, w: 200, appear: 1 },
+    { id: 'gpu', label: 'Cracking GPU', sub: '16,384 cores · 24 GB', kind: 'external', tag: 'attacker', icon: 'gpu', x: 130, y: 430, w: 210 },
+    { id: 'slots', label: 'Guesses in flight', sub: '≈ 16,000 at once', kind: 'metric', icon: 'gauge', x: 810, y: 430, w: 210 },
+  ],
+  edges: [
+    { id: 'l-a', from: 'login', to: 'argon' },
+    { id: 'a-m', from: 'argon', to: 'mem', both: true },
+    { id: 'g-s', from: 'gpu', to: 'slots', label: 'in parallel' },
+  ],
+  steps: [
+    {
+      title: 'GPUs win by doing thousands at once',
+      text: [
+        'A GPU has thousands of small cores. Hashes that need little memory, like SHA-256 or even bcrypt (about 4 KB), can run on most of them at the same time.',
+        'That <b>parallelism</b> is the attacker\'s real advantage over your single server CPU.',
+      ],
+      focus: ['gpu', 'slots', 'g-s'],
+      flows: [{ edge: 'g-s', label: 'guess', tone: 'bad', count: 4 }],
+      states: { slots: 'bad' },
+      metrics: [{ label: 'GPU cores', value: '16,384', tone: 'bad' }],
+    },
+    {
+      title: 'Make every guess need lots of memory',
+      text: [
+        'A <b>memory-hard</b> function forces each computation to fill a big block of RAM and read it back in an unpredictable order. scrypt and Argon2 work this way.',
+        'Using less memory is possible only by recomputing a lot, which costs more time.',
+      ],
+      focus: ['login', 'argon', 'mem', 'l-a', 'a-m'],
+      flows: [{ edge: 'l-a', label: 'sunshine1' }, { edge: 'a-m', label: 'write 64 MB', tone: 'info', delay: 0.8 }, { edge: 'a-m', label: 'read back', tone: 'info', delay: 1.6, reverse: true }],
+      metrics: [{ label: 'Memory per guess', value: '64 MB', tone: 'info' }, { label: 'Passes', value: '3', tone: 'info' }],
+    },
+    {
+      title: 'Cheap enough for your server',
+      text: [
+        'With 64 MB and 3 passes, one login takes about 0.5 s on a server, then the memory is freed. These <b>parameters</b> are stored inside the hash string, so you can raise them later.',
+      ],
+      focus: ['login', 'argon', 'mem', 'l-a', 'a-m'],
+      flows: [{ edge: 'l-a', label: 'login', tone: 'good' }, { edge: 'a-m', label: '64 MB', tone: 'good', delay: 0.8 }],
+      states: { login: 'good' },
+      callout: { node: 'argon', text: '$argon2id$v=19$m=65536,t=3,p=4$…', below: true },
+      metrics: [{ label: 'Login time (approx.)', value: '≈ 0.5 s', tone: 'good' }],
+    },
+    {
+      title: 'The GPU runs out of memory, not cores',
+      text: [
+        'The attacker must also give each guess 64 MB. A 24 GB GPU fits 24 GB ÷ 64 MB = 384 guesses at once.',
+        'Most of its 16,384 cores sit idle. Memory is <b>the bottleneck</b>, and memory is expensive to scale, even in custom chips.',
+      ],
+      focus: ['gpu', 'slots', 'g-s'],
+      flows: [{ edge: 'g-s', label: 'guess', tone: 'warn' }],
+      subs: { slots: '≈ 384 at once' },
+      states: { slots: 'good' },
+      metrics: [{ label: 'Before', value: '≈ 16,000 at once', tone: 'bad' }, { label: 'Argon2id 64 MB', value: '≈ 384 at once', tone: 'good' }],
+    },
+    {
+      title: 'What to use',
+      text: [
+        'Pick <b>Argon2id</b> for new systems; 64 MB with 3 passes is one of the settings recommended in RFC 9106. scrypt is a good second choice, then bcrypt.',
+        'PBKDF2 is only time-hard; use it when a standard such as FIPS requires it, with a high iteration count.',
+      ],
+      focus: ['argon', 'mem', 'gpu', 'slots', 'a-m', 'g-s'],
+      flows: [{ edge: 'a-m', label: '64 MB', tone: 'good' }, { edge: 'g-s', label: 'guess', tone: 'good', delay: 0.6 }],
+      states: { argon: 'good', slots: 'good' },
+      takeaway: 'Slow alone is not enough against GPUs: make each guess need memory too.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'You configure Argon2id with 256 MB per hash. A cracking GPU has 24 GB. About how many guesses can it run at once?',
+      options: ['About 16,000', 'About 96', 'About 384', 'About 24'],
+      answer: 1,
+      why: '24 GB ÷ 256 MB ≈ 96. The more memory each guess needs, the fewer fit on the card at the same time.',
+    },
+    {
+      q: 'Why is bcrypt weaker than Argon2id against GPUs, even at a similar time per hash?',
+      options: ['bcrypt has no salt', 'bcrypt needs only a few KB of memory, so many guesses run in parallel', 'bcrypt outputs shorter hashes'],
+      answer: 1,
+      why: 'bcrypt is slow, but small in memory. Argon2id lets you choose a large memory cost, which caps how many guesses run at once.',
+    },
+  ],
+  readMore: [
+    { title: 'Argon2', url: 'https://cryptobook.nakov.com/mac-and-key-derivation/argon2' },
+    { title: 'Scrypt', url: 'https://cryptobook.nakov.com/mac-and-key-derivation/scrypt' },
+    { title: 'Modern key derivation functions', url: 'https://cryptobook.nakov.com/mac-and-key-derivation/modern-key-derivation-functions' },
+  ],
+});
