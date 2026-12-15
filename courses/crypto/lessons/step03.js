@@ -93,3 +93,106 @@ window.LESSONS.push({
     { title: 'Bcrypt', url: 'https://cryptobook.nakov.com/mac-and-key-derivation/bcrypt' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'salt',
+  step: 3,
+  title: 'Salt kills precomputed tables',
+  summary: 'Three users all chose "sunshine1". Without salt their hashes are identical and a precomputed table cracks them at once; with a random salt each, every hash is unique.',
+  nodes: [
+    { id: 'u1', label: 'Ana', sub: 'sunshine1', kind: 'user', icon: 'user', x: 120, y: 100, w: 160 },
+    { id: 'u2', label: 'Ben', sub: 'sunshine1', kind: 'user', icon: 'user', x: 120, y: 270, w: 160 },
+    { id: 'u3', label: 'Chen', sub: 'sunshine1', kind: 'user', icon: 'user', x: 120, y: 440, w: 160 },
+    { id: 'salt', label: 'Salt', sub: '16 random bytes each', kind: 'data', icon: 'dice', x: 450, y: 80, w: 190, appear: 3 },
+    { id: 'h', label: 'Hash', sub: 'hash(password)', kind: 'service', tag: 'hash', icon: 'sum', x: 450, y: 340, w: 190 },
+    { id: 'db', label: 'Users table', sub: 'a1f9… · a1f9… · a1f9…', kind: 'data', icon: 'database', x: 800, y: 140, w: 220 },
+    { id: 'rt', label: 'Lookup table', sub: 'precomputed hashes', kind: 'external', tag: 'attacker', icon: 'mask', x: 800, y: 430, w: 220, appear: 2 },
+  ],
+  edges: [
+    { id: 'u1-h', from: 'u1', to: 'h' },
+    { id: 'u2-h', from: 'u2', to: 'h' },
+    { id: 'u3-h', from: 'u3', to: 'h' },
+    { id: 's-h', from: 'salt', to: 'h', appear: 3 },
+    { id: 'h-d', from: 'h', to: 'db' },
+    { id: 'r-d', from: 'rt', to: 'db', label: 'look up', appear: 2 },
+  ],
+  steps: [
+    {
+      title: 'Same password, same hash',
+      text: [
+        'Ana, Ben and Chen all picked sunshine1. The site stores hash(password), with nothing added: an <b>unsalted</b> hash.',
+        'Hashing is deterministic, so all three rows hold the same value.',
+      ],
+      focus: ['u1', 'u2', 'u3', 'h', 'db', 'u1-h', 'u2-h', 'u3-h', 'h-d'],
+      flows: [
+        { edge: 'u1-h', label: 'sunshine1' }, { edge: 'u2-h', label: 'sunshine1', delay: 0.3 }, { edge: 'u3-h', label: 'sunshine1', delay: 0.6 },
+        { edge: 'h-d', label: 'a1f9…', tone: 'warn', delay: 1.2, count: 3 },
+      ],
+      metrics: [{ label: 'Distinct hashes', value: '1 for 3 users', tone: 'warn' }],
+    },
+    {
+      title: 'Equal rows leak information',
+      text: [
+        'An attacker with the table sees that three users share a password, and that it is probably a common one.',
+        'Crack one row and you have cracked all three. Identical hashes turn one guess into many <b>matches</b>.',
+      ],
+      focus: ['db'],
+      states: { db: 'bad' },
+      callout: { node: 'db', text: 'a1f9… appears 3 times: crack once, win 3×', below: true },
+      metrics: [{ label: 'Guesses needed', value: '1', tone: 'bad' }, { label: 'Accounts cracked', value: '3', tone: 'bad' }],
+    },
+    {
+      title: 'Hash once, crack forever',
+      text: [
+        'Worse, the attacker never has to hash at all. They computed the hashes of billions of common passwords once, long ago.',
+        'Cracking is now a lookup. Precomputed tables, such as <b>rainbow tables</b>, work against every unsalted database that uses that hash.',
+      ],
+      focus: ['rt', 'db', 'r-d'],
+      flows: [{ edge: 'r-d', label: 'a1f9… = sunshine1', tone: 'bad' }],
+      states: { db: 'bad', rt: 'bad' },
+      metrics: [{ label: 'Work per database', value: '≈ 0', tone: 'bad' }],
+    },
+    {
+      title: 'Add a random salt per user',
+      text: [
+        'At signup, generate 16 random bytes for each user: a <b>salt</b>. Store hash(salt ‖ password) and keep the salt in the same row; it is not secret.',
+        'Now the three hashes have nothing in common.',
+      ],
+      focus: ['salt', 'h', 'db', 's-h', 'h-d'],
+      flows: [{ edge: 's-h', label: 'salt', tone: 'info' }, { edge: 'h-d', label: '7c02…', tone: 'good', delay: 0.8 }, { edge: 'h-d', label: 'e95b…', tone: 'good', delay: 1.2 }, { edge: 'h-d', label: '30da…', tone: 'good', delay: 1.6 }],
+      subs: { h: 'hash(salt ‖ password)', db: '7c02… · e95b… · 30da…' },
+      states: { db: 'good' },
+      metrics: [{ label: 'Distinct hashes', value: '3 for 3 users', tone: 'good' }],
+    },
+    {
+      title: 'The tables are useless now',
+      text: [
+        'A precomputed table would have to be built again for every possible salt: 2¹²⁸ of them. The attacker must <b>start over</b> for each user.',
+        'Salt does not make a single guess slower, so pair it with a slow hash. bcrypt, scrypt and Argon2 add the salt for you.',
+      ],
+      focus: ['rt', 'db', 'r-d'],
+      flows: [{ edge: 'r-d', label: 'no match', tone: 'good' }],
+      states: { db: 'good', rt: 'warn' },
+      metrics: [{ label: 'Precomputed tables', value: 'useless', tone: 'good' }, { label: 'Work', value: '× every user', tone: 'good' }],
+      takeaway: 'A unique random salt per user, plus a slow hash.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A developer uses one fixed salt for all users, stored in the config file. What is still wrong?',
+      options: ['Nothing: a salt is a salt', 'Users with the same password still get the same hash, and one table for that salt cracks everyone', 'The salt must be kept secret, not in config', 'Fixed salts make hashing slower'],
+      answer: 1,
+      why: 'Salt only helps if it is unique per user. One shared salt just means the attacker builds one new table and reuses it for the whole database.',
+    },
+    {
+      q: 'Where should each user\'s salt be stored?',
+      options: ['In a separate, secret vault', 'Next to the hash, in the same row', 'Nowhere: generate it fresh at each login'],
+      answer: 1,
+      why: 'The salt is not a secret; you need it to recompute the hash at login. Its job is to be unique, not hidden.',
+    },
+  ],
+  readMore: [
+    { title: 'Secure password storage', url: 'https://cryptobook.nakov.com/mac-and-key-derivation/password-encryption' },
+    { title: 'KDF: deriving a key from a password', url: 'https://cryptobook.nakov.com/mac-and-key-derivation/kdf-deriving-key-from-password' },
+  ],
+});
