@@ -85,10 +85,10 @@ window.LESSONS.push({
       why: 'Trust has to start somewhere the attacker cannot touch. The trust store ships with the OS or browser, so the chain ends at a key you already have.',
     },
     {
-      q: 'A certificate for bank.example chains to a trusted root, but expired yesterday. What does the browser do?',
-      options: ['Accepts it: the signatures are valid', 'Rejects it: validity dates are part of the check', 'Accepts it, but only for 24 hours'],
+      q: 'You open bank.example and get a valid, unexpired certificate for shop.example that chains to a trusted root. What does the browser do?',
+      options: ['Accepts it: the chain and signatures are valid', 'Rejects it: the name in the certificate must match the site', 'Accepts it if both sites use the same CA', 'Asks the root CA online to vouch for it'],
       answer: 1,
-      why: 'The browser checks signatures, the name, the dates and revocation. Any one failing breaks the connection.',
+      why: 'A real certificate for another site proves nothing about this one. The browser checks the name as well as the signatures, the dates and revocation; any one failing breaks the connection.',
     },
   ],
   readMore: [
