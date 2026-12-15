@@ -269,7 +269,7 @@ window.LESSONS.push({
       title: 'Mallory poses as Ben',
       text: [
         'Ben replies with B. Mallory keeps it and sends M to Ana as if it were Ben\'s.',
-        'Each side finishes a normal-looking exchange. No error appears anywhere.',
+        'Each side finishes a <b>normal-looking exchange</b>. No error appears anywhere.',
       ],
       focus: ['ana', 'mal', 'ben', 'b-m', 'm-a'],
       flows: [{ edge: 'b-m', label: 'B' }, { edge: 'm-a', label: 'M (as Ben)', tone: 'bad', delay: 0.9 }],
