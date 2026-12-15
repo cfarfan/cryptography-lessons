@@ -257,3 +257,135 @@ window.LESSONS.push({
     { title: 'RFC 9700: OAuth 2.0 Security Best Current Practice', url: 'https://www.rfc-editor.org/rfc/rfc9700' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'oidc-id-token',
+  step: 12,
+  title: 'OpenID Connect: the ID token',
+  summary: 'Ana uses "Sign in with accounts.example" on shop.example: the shop gets a signed JWT saying who she is, and trusts it only after checking the signature and the claims.',
+  groups: [
+    { id: 'jwt', label: 'ID token = header . payload . signature', x: 35, y: 365, w: 890, h: 160, appear: 1 },
+  ],
+  nodes: [
+    { id: 'ana', label: 'Ana', sub: 'in her browser', kind: 'user', icon: 'user', x: 130, y: 90, w: 190 },
+    { id: 'prov', label: 'accounts.example', sub: 'signs ID tokens', kind: 'service', tag: 'OpenID provider', icon: 'shield', x: 480, y: 90, w: 230 },
+    { id: 'jwks', label: 'JWKS', sub: 'public keys, by kid', kind: 'data', icon: 'key', x: 830, y: 90, w: 220, appear: 4 },
+    { id: 'shop', label: 'shop.example', sub: 'who is this?', kind: 'app', tag: 'client', icon: 'cart', x: 480, y: 265, w: 230 },
+    { id: 'mal', label: 'Mallory', sub: 'forges a token', kind: 'external', tag: 'attacker', icon: 'mask', x: 120, y: 265, w: 180, appear: 6 },
+    { id: 'hdr', label: 'Header', sub: 'eyJhbGci…', kind: 'data', icon: 'tag', x: 180, y: 450, w: 230, appear: 1 },
+    { id: 'pay', label: 'Payload', sub: 'eyJpc3Mi…', kind: 'data', icon: 'file', x: 480, y: 450, w: 240, appear: 1 },
+    { id: 'sig', label: 'Signature', sub: 'SflKxw…', kind: 'data', icon: 'edit', x: 780, y: 450, w: 230, appear: 1 },
+  ],
+  edges: [
+    { id: 's-a', from: 'shop', to: 'ana', label: 'redirect' },
+    { id: 'a-p', from: 'ana', to: 'prov', label: 'sign in' },
+    { id: 'p-s', from: 'prov', to: 'shop', label: 'id_token', appear: 1 },
+    { id: 'j-s', from: 'jwks', to: 'shop', label: 'public keys', appear: 4 },
+    { id: 'j-g', from: 'jwks', to: 'sig', label: 'verify', dashed: true, appear: 4 },
+    { id: 'm-s', from: 'mal', to: 'shop', label: 'fake', appear: 6 },
+  ],
+  steps: [
+    {
+      title: 'OAuth says what, not who',
+      text: [
+        'Ana clicks "Sign in with accounts.example" on shop.example. Plain OAuth would hand the shop a token for some API, not a trustworthy answer to "who is this?".',
+        '<b>OpenID Connect</b> (OIDC) adds that answer: the shop asks for scope <code>openid</code>.',
+      ],
+      focus: ['shop', 'ana', 'prov', 's-a', 'a-p'],
+      flows: [{ edge: 's-a' }, { edge: 'a-p', delay: 0.8 }],
+      callout: { node: 'shop', text: 'scope=openid email · nonce=n-0S6…', below: true },
+      metrics: [{ label: 'Password seen by shop', value: 'never', tone: 'good' }],
+    },
+    {
+      title: 'Back comes an ID token',
+      text: [
+        'Ana signs in at accounts.example. After the same code exchange as in OAuth, the shop gets an access token plus an <b>ID token</b>.',
+        'It is the provider\'s statement: who just signed in, when, and for which app.',
+      ],
+      focus: ['prov', 'shop', 'p-s', 'jwt', 'hdr', 'pay', 'sig'],
+      flows: [{ edge: 'p-s', tone: 'info' }],
+      states: { shop: 'pulse' },
+      metrics: [{ label: 'Tokens received', value: '2', tone: 'info' }],
+    },
+    {
+      title: 'A JWT: three parts and two dots',
+      text: [
+        'The ID token is a <b>JWT</b>: header.payload.signature, each part base64url-encoded. The header names the algorithm, RS256, and the key ID.',
+        'Encoded is not encrypted: anyone holding the token can decode and read the payload. Never put secrets in it.',
+      ],
+      focus: ['jwt', 'hdr', 'pay', 'sig'],
+      states: { pay: 'warn' },
+      subs: { hdr: 'alg RS256 · kid k1' },
+      callout: { node: 'pay', text: 'base64url-decode → plain JSON', below: false },
+      metrics: [{ label: 'Parts', value: '3', tone: 'info' }, { label: 'Payload encrypted', value: 'no', tone: 'warn' }],
+    },
+    {
+      title: 'Claims: who, from whom, for whom',
+      text: [
+        'The payload holds <b>claims</b>. iss: who issued it. sub: Ana\'s stable ID at this provider (use it, not her email). aud: the app it was made for.',
+        'exp: when it expires. nonce: the random value the shop sent at the start.',
+      ],
+      focus: ['pay', 'jwt'],
+      states: { pay: 'pulse' },
+      subs: { pay: 'iss · sub · aud · exp · nonce' },
+      callout: { node: 'pay', text: 'iss accounts.example · sub 24400320 · aud shop-123' },
+      metrics: [{ label: 'exp', value: 'now + 3,600 s', tone: 'info' }],
+    },
+    {
+      title: 'Verify the signature with the JWKS',
+      text: [
+        'The shop fetches the provider\'s public keys, the <b>JWKS</b>, picks the one whose kid is k1, and verifies the RS256 signature, as in step 10.',
+        'It uses the algorithm it expects, not whatever the header claims. Valid: accounts.example made this exact token.',
+      ],
+      focus: ['jwks', 'shop', 'sig', 'j-s', 'j-g'],
+      flows: [{ edge: 'j-s', tone: 'info' }, { edge: 'j-g', tone: 'good', delay: 0.8 }],
+      states: { sig: 'good', jwks: 'good' },
+      subs: { sig: 'RS256 · valid' },
+      metrics: [{ label: 'Signature', value: 'valid', tone: 'good' }, { label: 'Key', value: 'kid k1', tone: 'info' }],
+    },
+    {
+      title: 'Then check the claims',
+      text: [
+        'A valid signature only proves who wrote it. The shop also checks: iss is accounts.example, aud is its own client ID, exp is in the future.',
+        'And nonce matches what it sent, so an old token cannot be <b>replayed</b>. All pass: Ana is signed in.',
+      ],
+      focus: ['shop', 'hdr', 'pay', 'sig', 'jwt'],
+      states: { shop: 'good', hdr: 'good', pay: 'good', sig: 'good' },
+      subs: { shop: 'Ana = sub 24400320' },
+      metrics: [{ label: 'iss · aud · exp · nonce', value: '4 / 4', tone: 'good' }],
+      takeaway: 'Trust an ID token only after the signature and iss, aud, exp and nonce all check out.',
+    },
+    {
+      title: 'The classic mistakes',
+      text: [
+        'Mallory sends a token with <b>alg: none</b> and an empty signature. A shop that trusts the header, or only decodes, would let her in as anyone. This one expects RS256 and rejects it.',
+        'Also never treat an access token as proof of who signed in, or skip the aud check.',
+      ],
+      focus: ['mal', 'shop', 'm-s'],
+      flows: [{ edge: 'm-s', tone: 'bad' }],
+      states: { mal: 'bad', shop: 'good' },
+      subs: { shop: 'rejected: unsigned' },
+      callout: { node: 'mal', text: '{"alg":"none"} . {"sub":"24400320"} . (empty)', below: true },
+      metrics: [{ label: 'Forged sign-ins', value: '0', tone: 'good' }],
+      takeaway: 'Decoding is not verifying: check the signature first, with the algorithm you expect.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'quiz.example also uses "Sign in with accounts.example". Its owner replays Ana\'s ID token, validly signed, to shop.example. Which check stops it?',
+      options: ['The signature check, because the token was copied', 'The aud check: the token names quiz.example\'s client ID', 'The exp check, since a copied token is always expired', 'None: a validly signed token must be accepted'],
+      answer: 1,
+      why: 'The signature is genuine, and the token may still be fresh. aud says which app the token was issued to; a token for another app must be rejected.',
+    },
+    {
+      q: 'A developer base64url-decodes the ID token and trusts sub whenever exp is still in the future. What is wrong?',
+      options: ['sub changes on every sign-in, so it cannot identify Ana', 'Only the provider may check exp, never the app itself', 'Anyone can write that payload; unverified, it proves nothing', 'base64url cannot carry JSON safely, so claims get lost'],
+      answer: 2,
+      why: 'Decoding needs no key, so anyone can build a payload with any sub and exp. Only the signature, checked with the provider\'s public key, shows it really came from the provider.',
+    },
+  ],
+  readMore: [
+    { title: 'OpenID Connect Core 1.0', url: 'https://openid.net/specs/openid-connect-core-1_0.html' },
+    { title: 'RFC 7519: JSON Web Token (JWT)', url: 'https://www.rfc-editor.org/rfc/rfc7519' },
+  ],
+});
