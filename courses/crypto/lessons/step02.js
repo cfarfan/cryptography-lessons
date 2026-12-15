@@ -94,3 +94,103 @@ window.LESSONS.push({
     { title: 'HMAC calculation – examples', url: 'https://cryptobook.nakov.com/mac-and-key-derivation/hmac-calculation-examples' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'length-extension',
+  step: 2,
+  title: 'Why not hash(key + message)',
+  summary: 'An API signs "amount=10" with SHA-256(key ‖ message). An attacker who never sees the key appends "&admin=true" and computes a valid tag anyway.',
+  nodes: [
+    { id: 'cli', label: 'Client', sub: 'signed request', kind: 'user', icon: 'laptop', x: 130, y: 120, w: 180 },
+    { id: 'api', label: 'API server', sub: 'tag = sha256(key‖msg)', kind: 'service', icon: 'server', x: 800, y: 120, w: 230 },
+    { id: 'atk', label: 'Attacker', sub: 'no key', kind: 'external', tag: 'attacker', icon: 'mask', x: 130, y: 440, w: 180, appear: 1 },
+    { id: 'st', label: 'SHA-256 state', sub: 'digest = last state', kind: 'data', tag: 'internals', icon: 'memory', x: 480, y: 440, w: 210, appear: 2 },
+  ],
+  edges: [
+    { id: 'c-a', from: 'cli', to: 'api', label: 'msg + tag' },
+    { id: 'c-x', from: 'cli', to: 'atk', label: 'observes', dashed: true, appear: 1 },
+    { id: 'x-s', from: 'atk', to: 'st', label: 'resume', appear: 2 },
+    { id: 's-a', from: 'st', to: 'api', label: 'forged', appear: 3 },
+  ],
+  steps: [
+    {
+      title: 'A homemade MAC',
+      text: [
+        'An API checks requests with tag = SHA-256(key ‖ message), the key glued in front. It looks safe: without the key, nobody can compute the tag.',
+        'This is a <b>secret-prefix MAC</b>, and it is broken.',
+      ],
+      focus: ['cli', 'api', 'c-a'],
+      flows: [{ edge: 'c-a', label: 'amount=10 · 9b74…' }],
+      callout: { node: 'api', text: 'sha256(key ‖ "amount=10") = 9b74…', below: true },
+    },
+    {
+      title: 'The attacker sees one signed request',
+      text: [
+        'The attacker gets one message and its tag: from their own account, a log file or a proxy. The key stays secret.',
+        'That is all they need, because of how SHA-256 is built.',
+      ],
+      focus: ['cli', 'atk', 'c-x'],
+      flows: [{ edge: 'c-x', label: 'amount=10 · 9b74…', tone: 'warn' }],
+      callout: { node: 'atk', text: 'msg "amount=10", tag 9b74…, key ???', below: false },
+      metrics: [{ label: 'Attacker knows', value: 'msg + tag', tone: 'warn' }, { label: 'Key', value: 'unknown', tone: 'good' }],
+    },
+    {
+      title: 'The digest is the machine\'s state',
+      text: [
+        'SHA-256 eats input in 64-byte blocks, carrying a 256-bit state from block to block. This design is called <b>Merkle–Damgård</b>.',
+        'The final digest is just that state. So the tag 9b74… tells the attacker where the hashing stopped.',
+      ],
+      focus: ['atk', 'st', 'x-s'],
+      flows: [{ edge: 'x-s', label: 'load 9b74…', tone: 'warn' }],
+      states: { st: 'warn' },
+    },
+    {
+      title: 'Keep hashing: a valid forged tag',
+      text: [
+        'The attacker resumes from that state and hashes more bytes: SHA-256\'s padding, then "&admin=true". The result is the correct tag for the longer message.',
+        'This <b>length extension</b> needs only a guess of the key\'s length, and a few tries cover that.',
+      ],
+      focus: ['st', 'api', 's-a'],
+      flows: [{ edge: 's-a', label: '…&admin=true · c41e…', tone: 'bad' }],
+      states: { api: 'bad' },
+      subs: { api: 'tag valid: admin!' },
+      metrics: [{ label: 'Key needed', value: 'no', tone: 'bad' }, { label: 'Forged tag', value: 'accepted', tone: 'bad' }],
+    },
+    {
+      title: 'It happened: Flickr, 2009',
+      text: [
+        'Flickr\'s API signed calls with an MD5 hash of secret ‖ parameters. In 2009 researchers Duong and Rizzo forged signed calls with this exact attack.',
+        'MD5, SHA-1, SHA-256 and SHA-512 are all <b>vulnerable</b> when used this way.',
+      ],
+      focus: ['atk', 'st', 'api', 'x-s', 's-a'],
+      flows: [{ edge: 'x-s', label: 'resume', tone: 'warn' }, { edge: 's-a', label: 'forged call', tone: 'bad', delay: 0.9 }],
+      states: { api: 'bad' },
+      metrics: [{ label: 'Flickr API', value: '2009', tone: 'bad' }],
+    },
+    {
+      title: 'The fix: use HMAC',
+      text: [
+        '<b>HMAC</b> hashes twice: an inner hash of key and message, then an outer hash with the key again. The tag is the outer digest, which reveals nothing usable about the inner state.',
+        'Same SHA-256 inside, but extension attacks fail.',
+      ],
+      focus: ['st', 'api', 's-a'],
+      flows: [{ edge: 's-a', label: 'forged call', tone: 'bad' }],
+      subs: { api: 'HMAC-SHA256: rejected' },
+      states: { api: 'good' },
+      metrics: [{ label: 'Forged tag', value: 'rejected', tone: 'good' }],
+      takeaway: 'Never build a MAC as hash(key ‖ msg). Use HMAC.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A teammate proposes tag = SHA-256(secret + userId) for login cookies. What is the main problem?',
+      options: ['SHA-256 is too slow for cookies', 'An attacker can extend the data and compute a valid tag without the secret', 'The tag is too short', 'Nothing, as long as the secret is long'],
+      answer: 1,
+      why: 'Secret-prefix hashing with a Merkle–Damgård hash allows length extension whatever the secret length. HMAC-SHA256 is the standard fix.',
+    },
+  ],
+  readMore: [
+    { title: 'MAC and key derivation', url: 'https://cryptobook.nakov.com/mac-and-key-derivation' },
+    { title: 'HMAC and key derivation', url: 'https://cryptobook.nakov.com/mac-and-key-derivation/hmac-and-key-derivation' },
+  ],
+});
