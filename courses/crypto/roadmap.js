@@ -123,7 +123,7 @@ window.ROADMAP = {
     "Passwords are low-entropy secrets that people reuse. When a database leaks, how you stored them decides whether attackers recover millions or almost none.",
     "• Never store passwords or fast hashes of them.",
     "• Add a unique random **salt** per user.",
-    "• Use a slow, memory-hard function: Argon2id, scrypt or bcrypt."
+    "• Use a slow password hash: Argon2id or scrypt (memory-hard), else bcrypt."
    ],
    "links": [
     {
