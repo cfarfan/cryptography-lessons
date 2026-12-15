@@ -181,9 +181,9 @@ window.LESSONS.push({
     },
     {
       q: 'Roughly how much bigger is the hybrid client key share than plain X25519?',
-      options: ['About 2×', 'About 38× (1,216 vs 32 bytes)', 'The same size'],
-      answer: 1,
-      why: 'The ML-KEM-768 encapsulation key alone is 1,184 bytes; add the 32-byte X25519 point and the share is 1,216 bytes.',
+      options: ['About 2×', 'About 10×', 'About 38×', 'The same size'],
+      answer: 2,
+      why: 'The ML-KEM-768 encapsulation key alone is 1,184 bytes; add the 32-byte X25519 point and the share is 1,216 bytes: 38 times the 32 bytes of X25519 alone.',
     },
   ],
   readMore: [
