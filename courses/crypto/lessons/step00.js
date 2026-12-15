@@ -133,7 +133,7 @@ window.LESSONS.push({
     { id: 'enc', label: 'Encrypt', sub: 'AES-128', kind: 'service', tag: 'cipher', icon: 'lock', x: 420, y: 270, w: 170 },
     { id: 'ct', label: 'Ciphertext', sub: 'sent in the open', kind: 'data', icon: 'file', x: 790, y: 270, w: 190 },
     { id: 'atk', label: 'Attacker', sub: 'knows AES, not the key', kind: 'external', tag: 'attacker', icon: 'mask', x: 790, y: 90, w: 210, appear: 1 },
-    { id: 'rig', label: 'Cracking rig', sub: '10¹² keys / second', kind: 'tool', icon: 'gpu', x: 540, y: 450, w: 210, appear: 2 },
+    { id: 'rig', label: 'Cracking rig', sub: '10¹² keys / second', kind: 'external', tag: 'attacker', icon: 'gpu', x: 540, y: 450, w: 210, appear: 2 },
   ],
   edges: [
     { id: 'd-e', from: 'design', to: 'enc', label: 'algorithm', dashed: true },
