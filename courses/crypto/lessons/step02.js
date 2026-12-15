@@ -194,3 +194,93 @@ window.LESSONS.push({
     { title: 'HMAC and key derivation', url: 'https://cryptobook.nakov.com/mac-and-key-derivation/hmac-and-key-derivation' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'constant-time-compare',
+  step: 2,
+  title: 'Compare tags in constant time',
+  summary: 'A server checks HMAC tags with an early-exit comparison, and its response time tells an attacker how many bytes were right, one byte at a time.',
+  nodes: [
+    { id: 'atk', label: 'Attacker', sub: 'sends guessed tags', kind: 'external', tag: 'attacker', icon: 'mask', x: 120, y: 220, w: 190 },
+    { id: 'srv', label: 'Tag check', sub: 'stops at first mismatch', kind: 'service', icon: 'search', x: 620, y: 220, w: 230 },
+    { id: 'clk', label: 'Stopwatch', sub: 'averages 1000s of tries', kind: 'tool', icon: 'clock', x: 130, y: 450, w: 210, appear: 1 },
+    { id: 'tag', label: 'Recovered tag', sub: '?? ?? ?? … (32 bytes)', kind: 'note', x: 620, y: 450, w: 230, appear: 2 },
+  ],
+  edges: [
+    { id: 'a-s', from: 'atk', to: 'srv', label: 'guess', bend: -40 },
+    { id: 's-a', from: 'srv', to: 'atk', label: '401', bend: -40 },
+    { id: 'a-c', from: 'atk', to: 'clk', label: 'time it', dashed: true, appear: 1 },
+  ],
+  steps: [
+    {
+      title: 'The usual "==" stops early',
+      text: [
+        'The server checks a forged request\'s HMAC tag with a normal comparison. It walks the 32 bytes left to right and returns at the first difference: an <b>early exit</b>.',
+        'Correct answer, every time. But not always in the same time.',
+      ],
+      focus: ['atk', 'srv', 'a-s', 's-a'],
+      flows: [{ edge: 'a-s', label: '00 00 00…' }, { edge: 's-a', label: '401', tone: 'bad', delay: 1.0 }],
+      callout: { node: 'srv', text: 'byte 1: 00 ≠ a7 → stop', below: true },
+    },
+    {
+      title: 'Time leaks how far it got',
+      text: [
+        'If the first byte is right, the loop runs one step longer. The difference is tiny, nanoseconds, but averaged over thousands of requests it shows through network noise.',
+        'Information leaking through time is a <b>timing side channel</b>.',
+      ],
+      focus: ['atk', 'srv', 'clk', 'a-s', 's-a', 'a-c'],
+      flows: [{ edge: 'a-s', label: 'guess' }, { edge: 's-a', label: '401', tone: 'bad', delay: 1.0 }, { edge: 'a-c', label: 'Δt', tone: 'warn', delay: 1.8 }],
+      states: { clk: 'warn' },
+      metrics: [{ label: '1st byte wrong', value: 'faster', tone: 'info' }, { label: '1st byte right', value: 'a bit slower', tone: 'warn' }],
+    },
+    {
+      title: 'Byte 1: try all 256 values',
+      text: [
+        'The attacker sends 256 versions of the tag, changing only the first byte, many times each. The slowest one, a7, is correct.',
+        'They have learned one byte <b>without the key</b>.',
+      ],
+      focus: ['atk', 'srv', 'clk', 'tag', 'a-s', 's-a', 'a-c'],
+      flows: [{ edge: 'a-s', label: 'a5' }, { edge: 'a-s', label: 'a6', delay: 0.6 }, { edge: 'a-s', label: 'a7', tone: 'bad', delay: 1.2 }, { edge: 'a-c', label: 'a7 slowest', tone: 'bad', delay: 2.0 }],
+      subs: { tag: 'a7 ?? ?? … (32 bytes)' },
+      states: { tag: 'warn' },
+      metrics: [{ label: 'Guesses for byte 1', value: '256', tone: 'warn' }],
+    },
+    {
+      title: 'Then the next byte, and the next',
+      text: [
+        'With a7 fixed, byte 2 is found the same way: 3f. Then byte 3, and so on.',
+        'That is about 32 × 256 = 8,192 guesses (times the repeats to beat noise), instead of 2²⁵⁶. The attack works <b>byte by byte</b>.',
+      ],
+      focus: ['atk', 'srv', 'tag', 'a-s', 's-a'],
+      flows: [{ edge: 'a-s', label: 'a7 3f ??' }, { edge: 's-a', label: '401 (slower)', tone: 'warn', delay: 1.0 }],
+      subs: { tag: 'a7 3f 9c 02 … (32 bytes)' },
+      states: { tag: 'bad', srv: 'bad' },
+      metrics: [{ label: 'Byte by byte', value: '≈ 8,192 guesses', tone: 'bad' }, { label: 'Blind guessing', value: '2²⁵⁶', tone: 'good' }],
+    },
+    {
+      title: 'The fix: always check every byte',
+      text: [
+        'A <b>constant-time compare</b> looks at all 32 bytes no matter where they differ, so a wrong tag always takes the same time.',
+        'Use the library one: hmac.compare_digest in Python, crypto.timingSafeEqual in Node.js, MessageDigest.isEqual in Java.',
+      ],
+      focus: ['atk', 'srv', 'clk', 'a-s', 's-a', 'a-c'],
+      flows: [{ edge: 'a-s', label: 'guess' }, { edge: 's-a', label: '401', tone: 'good', delay: 1.0 }, { edge: 'a-c', label: 'Δt = 0', tone: 'good', delay: 1.8 }],
+      subs: { srv: 'checks all 32 bytes', tag: '?? ?? ?? … (32 bytes)' },
+      states: { srv: 'good', clk: 'good' },
+      metrics: [{ label: 'Timing leak', value: 'none', tone: 'good' }],
+      takeaway: 'Verify MACs with a constant-time compare, never with ==.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Your Node.js code does `if (receivedTag === expectedTag)` to check an HMAC. What should you change?',
+      options: ['Nothing: === is exact', 'Use crypto.timingSafeEqual on the two buffers', 'Switch from HMAC-SHA256 to HMAC-SHA512', 'Add a random delay before every response'],
+      answer: 1,
+      why: '=== can stop at the first differing character and leak timing. A constant-time compare removes the leak; random delays only add noise that averaging removes.',
+    },
+  ],
+  readMore: [
+    { title: 'MAC and key derivation', url: 'https://cryptobook.nakov.com/mac-and-key-derivation' },
+    { title: 'Exercises: calculate HMAC', url: 'https://cryptobook.nakov.com/mac-and-key-derivation/exercises-calculate-hmac' },
+  ],
+});
