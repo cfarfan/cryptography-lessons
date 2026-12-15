@@ -95,3 +95,99 @@ window.LESSONS.push({
     { title: 'Digital certificates – example', url: 'https://cryptobook.nakov.com/more-cryptographic-concepts/digital-certificates-example' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'tls13-handshake',
+  step: 11,
+  title: 'The TLS 1.3 handshake',
+  summary: 'A browser opens shop.example: key shares in the first two messages, a certificate and a signature, and the first request goes out after one round trip.',
+  nodes: [
+    { id: 'browser', label: 'Browser', sub: 'opening shop.example', kind: 'client', icon: 'laptop', x: 140, y: 270, w: 200 },
+    { id: 'server', label: 'Web server', sub: 'shop.example', kind: 'service', icon: 'server', x: 820, y: 270, w: 200 },
+    { id: 'keys', label: 'Same secret', sub: 'X25519 → HKDF → keys', kind: 'service', tag: 'both sides', icon: 'key', x: 480, y: 450, w: 230, appear: 1 },
+    { id: 'cert', label: 'Certificate', sub: 'shop.example, CA-signed', kind: 'data', icon: 'receipt', x: 820, y: 90, w: 220, appear: 2 },
+  ],
+  edges: [
+    { id: 'c-s', from: 'browser', to: 'server', label: 'ClientHello', bend: -60 },
+    { id: 's-c', from: 'server', to: 'browser', label: 'ServerHello', bend: -60, appear: 1 },
+    { id: 'b-k', from: 'browser', to: 'keys', dashed: true, appear: 1 },
+    { id: 's-k', from: 'server', to: 'keys', dashed: true, appear: 1 },
+    { id: 'ce-s', from: 'cert', to: 'server', dashed: true, appear: 2 },
+  ],
+  steps: [
+    {
+      title: 'ClientHello brings a key share',
+      text: [
+        'The browser opens shop.example, 50 ms away. Its first message lists the ciphers it supports and already includes an X25519 <b>key share</b>: a 32-byte public point.',
+        'It guesses the server will pick X25519, so no extra round trip is needed.',
+      ],
+      focus: ['browser', 'server', 'c-s'],
+      flows: [{ edge: 'c-s', label: 'hello + share' }],
+      metrics: [{ label: 'Round trip', value: '50 ms', tone: 'info' }],
+    },
+    {
+      title: 'ServerHello: both now share a secret',
+      text: [
+        'The server picks AES-128-GCM, replies with its own key share, and both sides compute the same ECDHE secret.',
+        'HKDF turns it into <b>handshake keys</b>. Everything after ServerHello is encrypted.',
+      ],
+      focus: ['browser', 'server', 'keys', 's-c', 'b-k', 's-k'],
+      flows: [{ edge: 's-c', label: 'share' }, { edge: 'b-k', tone: 'good', delay: 0.8 }, { edge: 's-k', tone: 'good', delay: 0.8 }],
+      states: { keys: 'good' },
+    },
+    {
+      title: 'The server proves who it is',
+      text: [
+        'In the same flight the server sends its certificate and <b>CertificateVerify</b>: a signature over the whole handshake so far, made with the certificate\'s private key.',
+        'A Finished MAC seals the transcript.',
+      ],
+      focus: ['cert', 'server', 'browser', 'ce-s', 's-c'],
+      flows: [{ edge: 'ce-s', label: 'cert' }, { edge: 's-c', label: 'cert + sig + Finished', delay: 0.6 }],
+      labels: { 's-c': 'encrypted' },
+      states: { cert: 'good' },
+    },
+    {
+      title: 'One round trip, then the request',
+      text: [
+        'The browser checks the certificate chain and the signature, then sends its own Finished together with the first HTTP request.',
+        'Data flows after just <b>one round trip</b> (TLS 1.2 needed two).',
+      ],
+      focus: ['browser', 'server', 'c-s'],
+      flows: [{ edge: 'c-s', label: 'Finished + GET', tone: 'good' }],
+      labels: { 'c-s': 'encrypted' },
+      states: { browser: 'good' },
+      metrics: [{ label: 'TLS 1.3', value: '1 RTT · 50 ms', tone: 'good' }, { label: 'TLS 1.2', value: '2 RTT · 100 ms', tone: 'warn' }],
+      takeaway: 'Key shares ride in the first two messages, so the handshake costs one round trip.',
+    },
+    {
+      title: 'AEAD traffic, keys thrown away',
+      text: [
+        'Pages now flow under <b>AEAD</b> (AES-GCM or ChaCha20-Poly1305) with traffic keys from the same secret.',
+        'The ECDHE secrets are deleted after the handshake, so recordings stay safe even if the server\'s key leaks later.',
+      ],
+      focus: ['browser', 'server', 'keys', 'c-s', 's-c'],
+      flows: [{ edge: 's-c', label: 'page', tone: 'good' }, { edge: 'c-s', label: 'GET', tone: 'good', delay: 0.8 }],
+      states: { browser: 'good', server: 'good', keys: 'good' },
+      subs: { keys: 'ECDHE secrets deleted' },
+      metrics: [{ label: 'Forward secrecy', value: 'always', tone: 'good' }],
+    },
+  ],
+  quiz: [
+    {
+      q: 'Why can a TLS 1.3 client send its first HTTP request after only one round trip?',
+      options: ['It skips the certificate check', 'It sends its key share in ClientHello, so keys exist as soon as ServerHello arrives', 'It reuses the server\'s private key', 'It sends the request unencrypted'],
+      answer: 1,
+      why: 'The key exchange piggybacks on the hello messages. After one round trip both sides have keys and the server has proved its identity.',
+    },
+    {
+      q: 'What does CertificateVerify prove that the certificate alone does not?',
+      options: ['That the CA is trusted', 'That the server holds the private key for the certificate, right now, for this handshake', 'That the site is not malicious'],
+      answer: 1,
+      why: 'Anyone can copy a public certificate. Only the real server can sign this handshake\'s transcript with the matching private key.',
+    },
+  ],
+  readMore: [
+    { title: 'TLS – example', url: 'https://cryptobook.nakov.com/more-cryptographic-concepts/tls-example' },
+    { title: 'RFC 8446: TLS 1.3', url: 'https://www.rfc-editor.org/rfc/rfc8446' },
+  ],
+});
