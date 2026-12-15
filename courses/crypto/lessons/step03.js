@@ -57,7 +57,7 @@ window.LESSONS.push({
       ],
       focus: ['atk', 'sha', 'bc', 'a-s', 'a-b'],
       flows: [{ edge: 'a-s', label: 'cracked', tone: 'bad' }, { edge: 'a-b', label: 'still going', tone: 'good', delay: 0.4 }],
-      subs: { sha: 'whole table: ≤ 1 day', bc: 'whole table: ≈ 30,000 GPU-years' },
+      subs: { sha: 'whole table: ≈ 1 day', bc: 'whole table: ≈ 30,000 GPU-years' },
       states: { sha: 'bad', bc: 'good' },
       metrics: [{ label: 'Per user, bcrypt', value: '≈ 11 days', tone: 'good' }, { label: 'All users', value: '≈ 30,000 GPU-years', tone: 'good' }],
     },
