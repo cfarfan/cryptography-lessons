@@ -211,7 +211,7 @@ window.LESSONS.push({
     {
       title: 'An encrypted cookie',
       text: [
-        'A site keeps the session in a cookie: 48 bytes encrypted with AES-CBC, plus an IV. The attacker copied a victim\'s cookie but cannot read it.',
+        'A site keeps the session in a cookie: 48 bytes encrypted with AES-CBC, plus an IV (CBC\'s random starting block). The attacker copied a victim\'s cookie but cannot read it.',
         'The server will decrypt any cookie sent to it. That makes it a free <b>decryption service</b>, if it talks too much.',
       ],
       focus: ['att', 'srv', 'a-s'],
