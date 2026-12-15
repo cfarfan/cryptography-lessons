@@ -96,3 +96,15 @@ FR_I18N.courseUi["pl"] = {   // Polski
   "land.steps.lede": "Idź po kolei albo przeskocz do narzędzia, którego zaraz użyjesz. Każda lekcja zajmuje około czterech minut.",
   "land.credit": "Tematy i listy lektur zaczerpnięte z {roadmap} (autor: Svetlin Nakov, licencja MIT), przegrupowane i napisane od nowa. Lekcje i diagramy są oryginalne.",
 };
+
+FR_I18N.courseUi["tr"] = {   // Türkçe
+  "site.title": "{site} · Animasyonlu Derslerle Kriptografi",
+  "brand.sub": "Kriptografi, animasyonlu",
+  "roadmap.name": "Practical Cryptography for Developers",
+  "land.kicker": "Kriptografi · {n} animasyonlu ders",
+  "land.title": "Anahtarın hareketini gör, sonra nasıl kırıldığını gör",
+  "land.lede": "Hash'ler, MAC'ler, parola saklama, anahtar değişimi, şifreler, RSA, eliptik eğriler, imzalar, TLS ve post-quantum: her aracın ne vaat ettiği ve klasik olarak nasıl ters gittiği. {steps} adım, hareket eden {n} diyagram ve her dersten sonra kısa bir kontrol.",
+  "land.steps.title": "Parmak izinden post-quantum'a {n} adım",
+  "land.steps.lede": "Sırayla ilerle ya da birazdan kullanacağın araca atla. Her ders yaklaşık dört dakika sürer.",
+  "land.credit": "Konular ve okuma listeleri Svetlin Nakov'un {roadmap} kaynağından (MIT Lisansı) uyarlandı, yeniden gruplandı ve yeniden yazıldı. Dersler ve diyagramlar özgündür.",
+};
