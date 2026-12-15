@@ -120,3 +120,15 @@ FR_I18N.courseUi["id"] = {   // Bahasa Indonesia
   "land.steps.lede": "Ikuti berurutan, atau langsung lompat ke alat yang akan kamu pakai. Tiap pelajaran makan waktu sekitar empat menit.",
   "land.credit": "Topik dan daftar bacaan diadaptasi dari {roadmap} karya Svetlin Nakov (Lisensi MIT), dikelompokkan ulang dan ditulis ulang. Pelajaran dan diagramnya orisinal.",
 };
+
+FR_I18N.courseUi["vi"] = {   // Tiếng Việt
+  "site.title": "{site} · Mật mã qua bài học hoạt hình",
+  "brand.sub": "Mật mã, hoạt hình",
+  "roadmap.name": "Practical Cryptography for Developers",
+  "land.kicker": "Mật mã · {n} bài học hoạt hình",
+  "land.title": "Xem key vận hành, rồi xem nó bị phá thế nào",
+  "land.lede": "Hash, MAC, lưu mật khẩu, trao đổi key, cipher, RSA, đường cong elliptic, chữ ký, TLS và hậu lượng tử: mỗi công cụ hứa hẹn gì và những cách nó hỏng kinh điển. {steps} bước, {n} sơ đồ chuyển động, và một bài kiểm tra nhanh sau mỗi bài học.",
+  "land.steps.title": "{n} bước, từ dấu vân tay đến hậu lượng tử",
+  "land.steps.lede": "Đi theo thứ tự, hoặc nhảy tới công cụ bạn sắp dùng. Mỗi bài mất khoảng bốn phút.",
+  "land.credit": "Chủ đề và danh sách đọc phỏng theo {roadmap} của Svetlin Nakov (giấy phép MIT), được sắp xếp và viết lại. Các bài học và sơ đồ là nguyên bản.",
+};
