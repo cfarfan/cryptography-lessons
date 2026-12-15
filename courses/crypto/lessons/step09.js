@@ -102,13 +102,13 @@ window.LESSONS.push({
   id: 'ecdh',
   step: 9,
   title: 'ECDH and X25519',
-  summary: 'Two phones swap 32-byte public points in the open and each multiplies by its own secret: both land on the same point, while an eavesdropper cannot.',
+  summary: 'Two phones swap 32-byte public points in the open and each multiplies by its own secret: both land on the same point, while Eve, listening in, cannot.',
   nodes: [
-    { id: 'alice', label: 'Alice\'s phone', sub: 'secret a', kind: 'user', icon: 'mobile', x: 140, y: 270, w: 200 },
-    { id: 'bob', label: 'Bob\'s phone', sub: 'secret b', kind: 'user', icon: 'mobile', x: 820, y: 270, w: 200 },
-    { id: 'eve', label: 'Eavesdropper', sub: 'sees G, A and B', kind: 'external', tag: 'attacker', icon: 'mask', x: 480, y: 100, w: 200, appear: 3 },
-    { id: 'sa', label: 'a·B', sub: 'toy: 3·(5G) = 15G', kind: 'data', tag: 'Alice gets', icon: 'key', x: 140, y: 450, w: 200, appear: 2 },
-    { id: 'sb', label: 'b·A', sub: 'toy: 5·(3G) = 15G', kind: 'data', tag: 'Bob gets', icon: 'key', x: 820, y: 450, w: 200, appear: 2 },
+    { id: 'alice', label: 'Ana\'s phone', sub: 'secret a', kind: 'user', icon: 'mobile', x: 140, y: 270, w: 200 },
+    { id: 'bob', label: 'Ben\'s phone', sub: 'secret b', kind: 'user', icon: 'mobile', x: 820, y: 270, w: 200 },
+    { id: 'eve', label: 'Eve', sub: 'sees G, A and B', kind: 'external', tag: 'attacker', icon: 'mask', x: 480, y: 100, w: 200, appear: 3 },
+    { id: 'sa', label: 'a·B', sub: 'toy: 3·(5G) = 15G', kind: 'data', tag: 'Ana gets', icon: 'key', x: 140, y: 450, w: 200, appear: 2 },
+    { id: 'sb', label: 'b·A', sub: 'toy: 5·(3G) = 15G', kind: 'data', tag: 'Ben gets', icon: 'key', x: 820, y: 450, w: 200, appear: 2 },
     { id: 'keys', label: 'Session keys', sub: 'HKDF(secret) → AES keys', kind: 'service', tag: 'KDF', icon: 'layers', x: 480, y: 450, w: 220, appear: 4 },
   ],
   edges: [
@@ -123,7 +123,7 @@ window.LESSONS.push({
     {
       title: 'Each side picks a secret number',
       text: [
-        'Alice and Bob want a shared key, but every message between them crosses the open internet.',
+        'Ana and Ben want a shared key, but every message between them crosses the open internet.',
         'Each picks a random secret (a, b) and computes a public point: A = a·G, B = b·G. With <b>X25519</b>, each public key is 32 bytes. Toy: a = 3, b = 5.',
       ],
       focus: ['alice', 'bob'],
@@ -143,7 +143,7 @@ window.LESSONS.push({
     {
       title: 'Both land on the same point',
       text: [
-        'Alice multiplies Bob\'s point by her secret: a·B. Bob does b·A. Both equal a·b·G, the <b>shared secret</b>.',
+        'Ana multiplies Ben\'s point by her secret: a·B. Ben does b·A. Both equal a·b·G, the <b>shared secret</b>.',
         'Toy: 3·(5G) = 5·(3G) = 15G. Order does not matter.',
       ],
       focus: ['alice', 'bob', 'sa', 'sb', 'a-sa', 'b-sb'],
@@ -152,9 +152,9 @@ window.LESSONS.push({
       takeaway: 'a·(b·G) = b·(a·G): same secret, never sent.',
     },
     {
-      title: 'The eavesdropper is stuck',
+      title: 'Eve is stuck',
       text: [
-        'The eavesdropper copied G, A and B. To get a·b·G she needs a or b, which means solving the curve\'s discrete log.',
+        'Eve copied G, A and B. To get a·b·G she needs a or b, which means solving the curve\'s discrete log.',
         'Adding A and B gives (a + b)·G, which is useless. That gap is the <b>Diffie–Hellman problem</b>.',
       ],
       focus: ['eve', 'a-b', 'b-a', 'sa', 'sb'],
@@ -194,8 +194,8 @@ window.LESSONS.push({
       why: 'With ephemeral ECDH the certificate key only signs; the session key came from a and b, which no longer exist. That is forward secrecy.',
     },
     {
-      q: 'Why do Alice and Bob run the shared point through HKDF instead of using it as the AES key directly?',
-      options: ['To make it shorter for the network', 'Because a curve coordinate is not uniform random bytes, and one secret should yield several separate keys', 'So the eavesdropper cannot see the point'],
+      q: 'Why do Ana and Ben run the shared point through HKDF instead of using it as the AES key directly?',
+      options: ['To make it shorter for the network', 'Because a curve coordinate is not uniform random bytes, and one secret should yield several separate keys', 'So Eve cannot see the point'],
       answer: 1,
       why: 'A KDF turns a structured secret into uniform, independent keys (client→server, server→client, and so on).',
     },
