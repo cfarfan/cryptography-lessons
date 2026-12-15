@@ -90,3 +90,102 @@ window.LESSONS.push({
     { title: 'Cipher block modes', url: 'https://cryptobook.nakov.com/symmetric-key-ciphers/cipher-block-modes' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'chacha20-poly1305',
+  step: 7,
+  title: 'ChaCha20-Poly1305',
+  summary: 'A budget phone without AES hardware opens a TLS connection with ChaCha20-Poly1305: a fast software stream cipher plus a one-time MAC, packaged as one AEAD.',
+  nodes: [
+    { id: 'phone', label: 'Budget phone', sub: 'no AES instructions', kind: 'client', icon: 'mobile', x: 110, y: 270, w: 180 },
+    { id: 'cha', label: 'ChaCha20', sub: '20 rounds of add, rotate, XOR', kind: 'service', tag: 'stream cipher', icon: 'wave', x: 450, y: 110, w: 230, appear: 1 },
+    { id: 'poly', label: 'Poly1305', sub: 'one-time MAC', kind: 'service', tag: 'MAC', icon: 'shield', x: 450, y: 430, w: 230, appear: 2 },
+    { id: 'srv', label: 'Web server', sub: 'TLS 1.3', kind: 'service', icon: 'server', x: 840, y: 270, w: 200 },
+  ],
+  edges: [
+    { id: 'p-c', from: 'phone', to: 'cha', label: 'key, nonce, data', appear: 1 },
+    { id: 'c-s', from: 'cha', to: 'srv', label: 'ciphertext', appear: 1 },
+    { id: 'c-p', from: 'cha', to: 'poly', label: 'one-time key', appear: 2 },
+    { id: 'p-s', from: 'poly', to: 'srv', label: '16-byte tag', appear: 2 },
+  ],
+  steps: [
+    {
+      title: 'A phone without AES hardware',
+      text: [
+        'Most laptop and flagship chips have <b>AES instructions</b>, so AES-GCM is nearly free. This budget phone has none.',
+        'In software, AES is slow, and the fast table-based versions can leak key bits through cache timing.',
+      ],
+      focus: ['phone', 'srv'],
+      states: { phone: 'warn' },
+      metrics: [{ label: 'AES hardware', value: 'no', tone: 'warn' }, { label: 'Needs', value: 'fast, safe AEAD', tone: 'info' }],
+    },
+    {
+      title: 'ChaCha20 makes the keystream',
+      text: [
+        '<b>ChaCha20</b> is a stream cipher. It mixes a 256-bit key, a 96-bit nonce and a block counter with 20 rounds of 32-bit add, rotate and XOR.',
+        'Out come 64-byte keystream blocks, XORed with the data, as in CTR.',
+      ],
+      focus: ['phone', 'cha', 'srv', 'p-c', 'c-s'],
+      flows: [{ edge: 'p-c', tone: 'info' }, { edge: 'c-s', delay: 0.9 }],
+      metrics: [{ label: 'Key', value: '256 bits', tone: 'info' }, { label: 'Nonce', value: '96 bits', tone: 'info' }],
+    },
+    {
+      title: 'Poly1305 tags this one message',
+      text: [
+        'ChaCha20\'s first block (counter 0) is not used for data; it becomes a fresh 32-byte key for <b>Poly1305</b>.',
+        'Poly1305 is a one-time MAC: it turns the header and ciphertext into a 16-byte tag. Its key is never reused, which is what makes it safe.',
+      ],
+      focus: ['cha', 'poly', 'srv', 'c-p', 'p-s'],
+      flows: [{ edge: 'c-p', tone: 'info' }, { edge: 'p-s', tone: 'good', delay: 0.9 }],
+      metrics: [{ label: 'Tag', value: '128 bits', tone: 'good' }],
+    },
+    {
+      title: 'One package: authenticated encryption',
+      text: [
+        'The server rebuilds the Poly1305 key, recomputes the tag and compares. One changed bit anywhere and the record is dropped before decryption.',
+        'Cipher plus MAC, combined in a fixed safe order, is an <b>AEAD</b>.',
+      ],
+      focus: ['phone', 'cha', 'poly', 'srv', 'p-c', 'c-s', 'c-p', 'p-s'],
+      flows: [
+        { edge: 'p-c', tone: 'info' },
+        { edge: 'c-s', delay: 0.8 },
+        { edge: 'c-p', delay: 0.8 },
+        { edge: 'p-s', tone: 'good', delay: 1.5 },
+      ],
+      states: { srv: 'good' },
+      subs: { srv: 'tag ✓ → decrypt' },
+      takeaway: 'ChaCha20-Poly1305 = stream cipher + one-time MAC, sold as one AEAD.',
+    },
+    {
+      title: 'Why phones and VPNs like it',
+      text: [
+        'Add, rotate and XOR are fast and constant-time on any CPU, so no tables and no timing leaks. On chips without AES hardware it beats software AES-GCM by a wide margin.',
+        'It is standard in <b>TLS 1.3</b>, WireGuard and SSH. Same rule as GCM: never repeat a nonce under one key.',
+      ],
+      focus: ['phone', 'srv', 'cha', 'poly'],
+      flows: [{ edge: 'c-s', tone: 'good' }, { edge: 'p-s', tone: 'good', delay: 0.4 }],
+      states: { phone: 'good', srv: 'good' },
+      subs: { phone: 'picks ChaCha20' },
+      metrics: [{ label: 'Key / nonce / tag', value: '256 / 96 / 128 bits', tone: 'good' }, { label: 'Timing leaks', value: 'none by design', tone: 'good' }],
+      takeaway: 'With AES hardware, AES-GCM; without it, ChaCha20-Poly1305. Both are AEADs.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Where does Poly1305 get its key for each message?',
+      options: ['It reuses the ChaCha20 key directly', 'From the first ChaCha20 keystream block for that nonce', 'From the server\'s certificate', 'It has no key'],
+      answer: 1,
+      why: 'Block 0 of ChaCha20 under the message\'s nonce yields a fresh one-time key. Poly1305 is only secure if each key is used once.',
+    },
+    {
+      q: 'A server supports AES-256-GCM and ChaCha20-Poly1305. Which should a low-end phone without AES instructions prefer?',
+      options: ['AES-256-GCM: bigger is safer', 'ChaCha20-Poly1305: fast and constant-time in software', 'Neither: use AES-CBC', 'Whichever has the shorter nonce'],
+      answer: 1,
+      why: 'Both are strong AEADs. Without hardware AES, ChaCha20-Poly1305 is faster and avoids cache-timing leaks, which is why TLS clients like this prefer it.',
+    },
+  ],
+  readMore: [
+    { title: 'ChaCha20-Poly1305', url: 'https://cryptobook.nakov.com/symmetric-key-ciphers/chacha20-poly1305' },
+    { title: 'Exercises: ChaCha20-Poly1305', url: 'https://cryptobook.nakov.com/symmetric-key-ciphers/exercises-chacha20-poly1305' },
+  ],
+});
