@@ -48,3 +48,15 @@ FR_I18N.courseUi["de"] = {   // Deutsch
   "land.steps.lede": "Geh der Reihe nach vor oder spring direkt zum Werkzeug, das du gleich brauchst. Jede Lektion dauert etwa vier Minuten.",
   "land.credit": "Themen und Leselisten übernommen aus {roadmap} von Svetlin Nakov (MIT License), neu gruppiert und umgeschrieben. Lektionen und Diagramme sind original.",
 };
+
+FR_I18N.courseUi["nl"] = {   // Nederlands
+  "site.title": "{site} · Cryptografie in geanimeerde lessen",
+  "brand.sub": "Cryptografie, geanimeerd",
+  "roadmap.name": "Practical Cryptography for Developers",
+  "land.kicker": "Cryptografie · {n} geanimeerde lessen",
+  "land.title": "Zie de sleutel bewegen, en zie hoe het misgaat",
+  "land.lede": "Hashes, MAC's, wachtwoordopslag, key exchange, ciphers, RSA, elliptische curves, handtekeningen, TLS en post-quantum: wat elk middel belooft en de klassieke manieren waarop het misgaat. {steps} stappen, {n} bewegende diagrammen en een korte check na elke les.",
+  "land.steps.title": "{n} stappen, van vingerafdruk tot post-quantum",
+  "land.steps.lede": "Volg de volgorde, of spring naar het middel dat je zo gaat gebruiken. Elke les duurt ongeveer vier minuten.",
+  "land.credit": "Onderwerpen en leeslijsten overgenomen uit {roadmap} van Svetlin Nakov (MIT-licentie), opnieuw ingedeeld en herschreven. De lessen en diagrammen zijn origineel.",
+};
