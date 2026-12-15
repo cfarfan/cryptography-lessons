@@ -224,3 +224,109 @@ window.LESSONS.push({
     { title: 'DHKE – examples', url: 'https://cryptobook.nakov.com/key-exchange/dhke-examples' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'mitm',
+  step: 5,
+  title: 'The man in the middle',
+  summary: 'On a fake hotel hotspot, Mallory runs one Diffie–Hellman exchange with Ana and another with Ben, then reads everything in between, until Ben signs his half.',
+  nodes: [
+    { id: 'ana', label: 'Ana', sub: 'sends A', kind: 'user', icon: 'laptop', x: 110, y: 260, w: 180 },
+    { id: 'mal', label: 'Mallory', sub: 'runs the hotspot', kind: 'external', tag: 'attacker', icon: 'mask', x: 480, y: 260, w: 200 },
+    { id: 'ben', label: 'Ben', sub: 'sends B', kind: 'user', icon: 'laptop', x: 850, y: 260, w: 180 },
+    { id: 'cert', label: 'Ben\'s certificate', sub: 'vouches for his signing key', kind: 'data', icon: 'receipt', x: 200, y: 460, w: 220, appear: 5 },
+  ],
+  edges: [
+    { id: 'a-m', from: 'ana', to: 'mal', bend: -40 },
+    { id: 'm-a', from: 'mal', to: 'ana', bend: -40, appear: 2 },
+    { id: 'm-b', from: 'mal', to: 'ben', bend: -40, appear: 1 },
+    { id: 'b-m', from: 'ben', to: 'mal', bend: -40, appear: 2 },
+    { id: 'c-a', from: 'cert', to: 'ana', label: 'verify', dashed: true, appear: 5 },
+  ],
+  steps: [
+    {
+      title: 'Ana\'s half goes to the wrong place',
+      text: [
+        'Ana joins "Hotel_Guest" Wi-Fi. It is Mallory\'s laptop. Ana starts Diffie–Hellman with Ben and sends her value A.',
+        'Plain Diffie–Hellman is <b>unauthenticated</b>: nothing in A or B says who sent it.',
+      ],
+      focus: ['ana', 'mal', 'a-m'],
+      flows: [{ edge: 'a-m', label: 'A' }],
+      states: { mal: 'pulse' },
+      metrics: [{ label: 'Proof of who sent A', value: 'none', tone: 'bad' }],
+    },
+    {
+      title: 'Mallory poses as Ana',
+      text: [
+        'Mallory keeps A and sends Ben her own value, M, as if it came from Ana.',
+        'Ben has no way to tell M from a real A: both are just numbers. This <b>substitution</b> is the core of the attack.',
+      ],
+      focus: ['mal', 'ben', 'm-b'],
+      flows: [{ edge: 'm-b', label: 'M (as Ana)', tone: 'bad' }],
+      subs: { ben: 'thinks M is Ana\'s' },
+    },
+    {
+      title: 'Mallory poses as Ben',
+      text: [
+        'Ben replies with B. Mallory keeps it and sends M to Ana as if it were Ben\'s.',
+        'Each side finishes a normal-looking exchange. No error appears anywhere.',
+      ],
+      focus: ['ana', 'mal', 'ben', 'b-m', 'm-a'],
+      flows: [{ edge: 'b-m', label: 'B' }, { edge: 'm-a', label: 'M (as Ben)', tone: 'bad', delay: 0.9 }],
+      subs: { ana: 'thinks M is Ben\'s' },
+    },
+    {
+      title: 'Two keys, one in the middle',
+      text: [
+        'Ana shares key K1 with Mallory; Ben shares K2 with Mallory. Ana and Ben share nothing.',
+        'Mallory holds both keys: she is the <b>man in the middle</b>.',
+      ],
+      focus: ['ana', 'mal', 'ben'],
+      states: { mal: 'bad' },
+      subs: { ana: 'key K1 (with Mallory)', ben: 'key K2 (with Mallory)', mal: 'holds K1 and K2' },
+      metrics: [{ label: 'Keys made', value: '2', tone: 'bad' }, { label: 'Shared by Ana and Ben', value: '0', tone: 'bad' }],
+      takeaway: 'The math worked perfectly. It just ran with the wrong person.',
+    },
+    {
+      title: 'Decrypt, read, re-encrypt, forward',
+      text: [
+        'Ana sends a message under K1. Mallory decrypts it, reads or edits it, encrypts it again under K2 and passes it on.',
+        'Both sides see a working encrypted chat. This silent <b>relay</b> can run for hours.',
+      ],
+      focus: ['ana', 'mal', 'ben', 'a-m', 'm-b'],
+      flows: [{ edge: 'a-m', label: 'K1 message', tone: 'warn' }, { edge: 'm-b', label: 'K2 message', tone: 'bad', delay: 1.0 }],
+      states: { mal: 'bad' },
+      callout: { node: 'mal', text: '"Door code is 4417": read, then forwarded', below: true },
+    },
+    {
+      title: 'The fix: Ben signs his half',
+      text: [
+        'Ben signs B with a long-term private key, and his <b>certificate</b> tells Ana which key is really his. Mallory cannot sign M as Ben, so Ana rejects it.',
+        'Signatures and certificates come in steps 10 and 11.',
+      ],
+      focus: ['ana', 'mal', 'cert', 'm-a', 'c-a'],
+      flows: [{ edge: 'c-a', label: 'Ben\'s key', tone: 'info' }, { edge: 'm-a', label: 'M, bad signature', tone: 'bad', delay: 0.8 }],
+      states: { ana: 'good', mal: 'bad' },
+      subs: { ana: 'rejects M: not signed by Ben', ben: 'signs B' },
+      metrics: [{ label: 'Proof of who sent B', value: 'signature', tone: 'good' }],
+      takeaway: 'Key exchange gives secrecy; only authentication tells you who you share it with.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A Diffie–Hellman exchange completes with no errors on both sides. What does that prove?',
+      options: ['Nobody was listening', 'Each side shares a key with someone, not necessarily each other', 'The shared key is 2048 bits long', 'The connection is authenticated'],
+      answer: 1,
+      why: 'A man in the middle produces two perfectly valid exchanges. Without signatures, success says nothing about who is on the other end.',
+    },
+    {
+      q: 'Which change stops the man in the middle?',
+      options: ['Use a bigger prime p', 'Run the exchange twice', 'Hash the shared secret before use', 'Sign the DH values with a key the other side can verify'],
+      answer: 3,
+      why: 'The attack swaps public values. A signature tied to a known identity makes a swapped value detectable; bigger numbers or extra hashing do not.',
+    },
+  ],
+  readMore: [
+    { title: 'Key exchange', url: 'https://cryptobook.nakov.com/key-exchange' },
+  ],
+});
