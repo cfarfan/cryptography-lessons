@@ -6,7 +6,7 @@ window.LESSONS.push({
   summary: 'A site makes password-reset tokens with Math.random. An attacker requests a few for their own account, recovers the generator\'s state and predicts the victim\'s token.',
   nodes: [
     { id: 'atk', label: 'Attacker', sub: 'has an account too', kind: 'external', tag: 'attacker', icon: 'mask', x: 130, y: 100, w: 200 },
-    { id: 'vic', label: 'Alice', sub: 'gets reset emails', kind: 'user', icon: 'user', x: 130, y: 440, w: 200 },
+    { id: 'vic', label: 'Ana', sub: 'gets reset emails', kind: 'user', icon: 'user', x: 130, y: 440, w: 200 },
     { id: 'app', label: 'Reset service', sub: 'token = Math.random()', kind: 'service', icon: 'server', x: 480, y: 270, w: 230 },
     { id: 'prng', label: 'PRNG state', sub: '128 bits, a formula', kind: 'data', tag: 'general PRNG', icon: 'memory', x: 480, y: 455, w: 210, hide: 4 },
     { id: 'os', label: 'OS CSPRNG', sub: 'hardware entropy', kind: 'data', tag: 'secure', icon: 'dice', x: 480, y: 455, w: 210, appear: 4 },
@@ -52,16 +52,16 @@ window.LESSONS.push({
       metrics: [{ label: 'Hidden state', value: 'recovered', tone: 'bad' }],
     },
     {
-      title: 'Predict Alice\'s token',
+      title: 'Predict Ana\'s token',
       text: [
-        'The attacker asks for a reset of Alice\'s account. The site emails her the next output, which the attacker has already computed.',
-        'They open the reset link before Alice reads the email. That is an <b>account takeover</b>.',
+        'The attacker asks for a reset of Ana\'s account. The site emails her the next output, which the attacker has already computed.',
+        'They open the reset link before Ana reads the email. That is an <b>account takeover</b>.',
       ],
       focus: ['atk', 'app', 'vic', 'sol', 'x-a', 'a-v', 'x-s'],
-      flows: [{ edge: 'x-a', label: 'reset alice', tone: 'bad' }, { edge: 'a-v', label: 'p8d1m0zr…', delay: 0.8 }, { edge: 'x-s', label: 'p8d1m0zr…', tone: 'bad', reverse: true, delay: 0.8 }],
+      flows: [{ edge: 'x-a', label: 'reset ana', tone: 'bad' }, { edge: 'a-v', label: 'p8d1m0zr…', delay: 0.8 }, { edge: 'x-s', label: 'p8d1m0zr…', tone: 'bad', reverse: true, delay: 0.8 }],
       states: { vic: 'bad', app: 'bad' },
       callout: { node: 'sol', text: 'Predicted next token: p8d1m0zr…', below: true },
-      metrics: [{ label: 'Alice\'s account', value: 'taken over', tone: 'bad' }],
+      metrics: [{ label: 'Ana\'s account', value: 'taken over', tone: 'bad' }],
     },
     {
       title: 'Use the OS CSPRNG',
