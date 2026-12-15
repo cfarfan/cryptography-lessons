@@ -8,7 +8,7 @@
 window.COURSE = {
   id: 'crypto',
   stepFiles: 14,                                  // lessons/step00.js .. step13.js
-  translations: ['es', 'pt-BR', 'de', 'fr', 'it', 'nl'],                               // folders in i18n/; other languages fall back to English text
+  translations: ['es', 'pt-BR', 'de', 'fr', 'it', 'nl', 'pl'],                               // folders in i18n/; other languages fall back to English text
   color: '#b9a2f5',                               // the course's color: course home stripe, sidebar mark, its card on the hub
   stepIcons: ['shield', 'tag', 'usercheck', 'lock', 'dice', 'network', 'box', 'check', 'key', 'trend', 'edit', 'globe', 'usercheck', 'chip'],
 };
