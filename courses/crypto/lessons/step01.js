@@ -97,3 +97,114 @@ window.LESSONS.push({
     { title: 'Hash functions: applications', url: 'https://cryptobook.nakov.com/cryptographic-hash-functions/hash-functions-applications' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'hash-collisions',
+  step: 1,
+  title: 'Collisions and the birthday bound',
+  summary: 'In a room of 23 people a shared birthday is a coin flip. The same math means an n-bit hash resists collisions for only about 2^(n/2) tries.',
+  nodes: [
+    { id: 'room', label: 'Party of 23', sub: '365 possible birthdays', kind: 'user', icon: 'users', x: 120, y: 110, w: 190 },
+    { id: 'pairs', label: 'Pairs', sub: '23 × 22 / 2 = 253', kind: 'metric', icon: 'sum', x: 470, y: 110, w: 180, appear: 1 },
+    { id: 'match', label: 'Shared birthday', sub: 'chance: ?', kind: 'metric', icon: 'target', x: 820, y: 110, w: 200 },
+    { id: 'hash', label: 'n-bit hash', sub: '2ⁿ possible digests', kind: 'service', tag: 'hash', icon: 'sum', x: 120, y: 420, w: 190, appear: 2 },
+    { id: 'atk', label: 'Collision hunt', sub: 'hash random inputs', kind: 'external', tag: 'attacker', icon: 'mask', x: 470, y: 420, w: 180, appear: 2 },
+    { id: 'real', label: 'Real hashes', sub: 'MD5 · 128 bits', kind: 'note', x: 820, y: 420, w: 200, appear: 3 },
+  ],
+  edges: [
+    { id: 'r-p', from: 'room', to: 'pairs', label: 'compare all', appear: 1 },
+    { id: 'p-m', from: 'pairs', to: 'match', label: 'any equal?', appear: 1 },
+    { id: 'r-m', from: 'room', to: 'match', label: 'guess', dashed: true, bend: -50, hide: 1 },
+    { id: 'h-a', from: 'hash', to: 'atk' },
+    { id: 'a-r', from: 'atk', to: 'real', appear: 3 },
+  ],
+  steps: [
+    {
+      title: '23 people, 365 birthdays',
+      text: [
+        'At a party of 23, what is the chance that two guests share a birthday? Most people guess around 6%, since 23 is small next to 365.',
+        'The real answer is surprising, and it is the key to the <b>birthday paradox</b>.',
+      ],
+      focus: ['room', 'match', 'r-m'],
+      flows: [{ edge: 'r-m', label: '6%?', tone: 'warn' }],
+      metrics: [{ label: 'Guests', value: '23', tone: 'info' }, { label: 'Days', value: '365', tone: 'info' }],
+    },
+    {
+      title: 'It is about pairs, not people',
+      text: [
+        'Any two guests can match, and 23 guests form 253 <b>pairs</b>. Each pair has a 1 in 365 chance.',
+        'With that many chances, the odds of at least one match reach 50.7%. Roughly: matches appear after about √365 ≈ 19 people.',
+      ],
+      focus: ['room', 'pairs', 'match', 'r-p', 'p-m'],
+      flows: [{ edge: 'r-p', label: '253 pairs' }, { edge: 'p-m', label: 'match!', tone: 'bad', delay: 0.9 }],
+      subs: { match: 'chance: 50.7%' },
+      states: { match: 'warn' },
+      metrics: [{ label: 'Pairs', value: '253', tone: 'info' }, { label: 'P(match)', value: '50.7%', tone: 'warn' }],
+    },
+    {
+      title: 'Hashes have birthdays too',
+      text: [
+        'A <b>collision</b> is two different inputs with the same digest. An attacker hashes random inputs and waits for any two to match.',
+        'For an n-bit hash that takes about 2<sup>n/2</sup> tries, the square root of 2ⁿ, just like √365 for birthdays.',
+      ],
+      focus: ['hash', 'atk', 'h-a'],
+      flows: [{ edge: 'h-a', label: 'digest', tone: 'warn', count: 3 }],
+      metrics: [{ label: 'Hit one given digest', value: '≈ 2ⁿ', tone: 'good' }, { label: 'Find any pair', value: '≈ 2^(n/2)', tone: 'warn' }],
+      takeaway: 'An n-bit hash gives only about n/2 bits of collision resistance.',
+    },
+    {
+      title: 'MD5: 128 bits, broken',
+      text: [
+        'MD5 has 128-bit digests, so even a perfect design would give only 2⁶⁴ collision resistance.',
+        'Worse, researchers found shortcuts in 2004. Today a laptop finds MD5 collisions in seconds. MD5 is <b>broken</b> for anything security-related.',
+      ],
+      focus: ['atk', 'real', 'a-r'],
+      flows: [{ edge: 'a-r', label: 'seconds', tone: 'bad' }],
+      states: { real: 'bad' },
+      metrics: [{ label: 'MD5 bound', value: '2⁶⁴', tone: 'warn' }, { label: 'Real attack', value: 'seconds', tone: 'bad' }],
+    },
+    {
+      title: 'SHA-1: 160 bits, SHAttered',
+      text: [
+        'SHA-1 has 160-bit digests: a 2⁸⁰ bound. In 2017 the <b>SHAttered</b> attack built two different PDFs with the same SHA-1.',
+        'It cost about 2⁶³ SHA-1 computations, huge but affordable for Google-scale hardware. Browsers had already stopped trusting SHA-1 certificates.',
+      ],
+      focus: ['atk', 'real', 'a-r'],
+      flows: [{ edge: 'a-r', label: '≈ 2⁶³ work', tone: 'bad' }],
+      subs: { real: 'SHA-1 · 160 bits' },
+      states: { real: 'bad' },
+      metrics: [{ label: 'SHA-1 bound', value: '2⁸⁰', tone: 'warn' }, { label: 'SHAttered (2017)', value: '≈ 2⁶³', tone: 'bad' }],
+    },
+    {
+      title: 'SHA-256: 2¹²⁸ and holding',
+      text: [
+        'SHA-256 has 256-bit digests, so a collision needs about 2¹²⁸ tries, the same as brute-forcing a 128-bit key.',
+        'No shortcut is known. Use <b>SHA-256</b>, SHA-3 or BLAKE2 whenever collisions matter: certificates, signatures, file IDs.',
+      ],
+      focus: ['hash', 'atk', 'real', 'h-a', 'a-r'],
+      flows: [{ edge: 'h-a', label: 'digest', tone: 'warn' }, { edge: 'a-r', label: '2¹²⁸ needed', tone: 'good', delay: 0.8 }],
+      subs: { hash: '256 bits · 2²⁵⁶ digests', real: 'SHA-256 · 256 bits' },
+      states: { real: 'good' },
+      metrics: [{ label: 'SHA-256 bound', value: '2¹²⁸', tone: 'good' }, { label: 'Known attack', value: 'none', tone: 'good' }],
+      takeaway: 'Want 128-bit collision safety? You need a 256-bit hash.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A system uses a 64-bit hash as a unique ID for uploaded files. Roughly how many files until a collision becomes likely?',
+      options: ['About 2⁶⁴ files', 'About 2³² files, around 4 billion', 'About 64 files', 'Never: 64 bits is plenty'],
+      answer: 1,
+      why: 'By the birthday bound, collisions become likely after about 2^(n/2) items: 2³² for a 64-bit hash.',
+    },
+    {
+      q: 'Why are MD5 and SHA-1 considered broken, while SHA-256 is not?',
+      options: ['They are slower to compute', 'Practical collision attacks exist for them; none is known for SHA-256', 'Their digests can be reversed to the original input'],
+      answer: 1,
+      why: 'Researchers built real colliding inputs for MD5 (2004) and SHA-1 (SHAttered, 2017). SHA-256 has no known shortcut below its 2¹²⁸ birthday bound.',
+    },
+  ],
+  readMore: [
+    { title: 'Crypto hashes and collisions', url: 'https://cryptobook.nakov.com/cryptographic-hash-functions/crypto-hashes-and-collisions' },
+    { title: 'Secure hash algorithms', url: 'https://cryptobook.nakov.com/cryptographic-hash-functions/secure-hash-algorithms' },
+  ],
+});
