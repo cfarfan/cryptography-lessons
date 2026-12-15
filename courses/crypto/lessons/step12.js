@@ -45,7 +45,7 @@ window.LESSONS.push({
       title: 'Shor breaks the key exchange',
       text: [
         'A large quantum computer running <b>Shor\'s algorithm</b> solves factoring and discrete logs, including on elliptic curves, efficiently.',
-        'RSA, X25519, ECDSA: every public-key scheme from this course falls. The recorded key exchange gives up its secret.',
+        'RSA, X25519, ECDSA: every public-key scheme so far in this course falls. The recorded key exchange gives up its secret.',
       ],
       focus: ['eve', 'qc', 'kx', 'e-q', 'q-k'],
       flows: [{ edge: 'e-q', label: 'recording' }, { edge: 'q-k', label: 'Shor', tone: 'bad', delay: 0.8 }],
