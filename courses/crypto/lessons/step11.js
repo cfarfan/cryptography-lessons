@@ -191,3 +191,98 @@ window.LESSONS.push({
     { title: 'RFC 8446: TLS 1.3', url: 'https://www.rfc-editor.org/rfc/rfc8446' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'totp',
+  step: 11,
+  title: 'One-time passwords (TOTP)',
+  summary: 'An authenticator app and a login server compute the same 6-digit code from a shared secret and the clock, without talking to each other.',
+  nodes: [
+    { id: 'phone', label: 'Authenticator', sub: 'your phone app', kind: 'user', icon: 'mobile', x: 140, y: 270, w: 210 },
+    { id: 'server', label: 'Login server', sub: 'has the same secret', kind: 'service', icon: 'server', x: 820, y: 270, w: 210 },
+    { id: 'secret', label: 'Shared secret', sub: '20 random bytes', kind: 'data', icon: 'key', x: 480, y: 90, w: 210 },
+    { id: 'clock', label: 'Clock', sub: 'T = ⌊unix time / 30⌋', kind: 'tool', icon: 'clock', x: 480, y: 450, w: 230, appear: 1 },
+  ],
+  edges: [
+    { id: 'qr', from: 'server', to: 'phone', label: 'QR code, once', dashed: true, bend: 60, hide: 1 },
+    { id: 'p-s', from: 'phone', to: 'server', label: 'typed code', appear: 3 },
+    { id: 'c-p', from: 'clock', to: 'phone', label: 'T', dashed: true, appear: 1 },
+    { id: 'c-s', from: 'clock', to: 'server', label: 'T', dashed: true, appear: 1 },
+  ],
+  steps: [
+    {
+      title: 'Set up once: share a secret',
+      text: [
+        'When you turn on 2FA, the server creates a random 20-byte secret and shows it as a QR code. Your app scans and stores it.',
+        'Now both sides hold the same <b>shared secret</b>. This is the only time it travels.',
+      ],
+      focus: ['server', 'phone', 'secret', 'qr'],
+      flows: [{ edge: 'qr', label: 'secret' }],
+      states: { secret: 'pulse' },
+      metrics: [{ label: 'Secret', value: '20 B', tone: 'info' }],
+    },
+    {
+      title: 'Both read the clock',
+      text: [
+        'Each side divides the current Unix time by 30 and drops the remainder. That number is the <b>time step</b> T.',
+        'At 1,765,000,000 s, T = 58,833,333 on the phone and on the server alike.',
+      ],
+      focus: ['clock', 'phone', 'server', 'c-p', 'c-s'],
+      flows: [{ edge: 'c-p', label: 'T' }, { edge: 'c-s', label: 'T', delay: 0.2 }],
+      callout: { node: 'clock', text: 'T = 58,833,333 (valid for 30 s)', below: true },
+    },
+    {
+      title: 'HMAC, then cut to 6 digits',
+      text: [
+        'The app computes HMAC-SHA1(secret, T): 20 bytes. <b>Dynamic truncation</b> picks 4 of those bytes using the last byte as an offset, turns them into a number, and keeps the last 6 digits.',
+        'Example result: 492 039.',
+      ],
+      focus: ['phone', 'secret', 'clock'],
+      states: { phone: 'good' },
+      subs: { phone: 'shows 492 039' },
+      metrics: [{ label: 'Code', value: '492 039', tone: 'good' }, { label: 'Digits', value: '6', tone: 'info' }],
+    },
+    {
+      title: 'The server checks on its own',
+      text: [
+        'You type 492 039. The server runs the same HMAC with its copy of the secret and its own clock, and gets the same code: login OK.',
+        'Phone and server never talked. Servers usually accept one step either side for <b>clock drift</b>.',
+      ],
+      focus: ['phone', 'server', 'p-s'],
+      flows: [{ edge: 'p-s', label: '492 039', tone: 'good' }],
+      states: { phone: 'good', server: 'good' },
+      subs: { server: 'computes 492 039 · match' },
+      takeaway: 'Same secret + same clock = same code, with no message between them.',
+    },
+    {
+      title: '30 seconds later the code is dead',
+      text: [
+        'T ticks to 58,833,334 and the app shows a new code. The old one no longer matches, and a good server refuses to accept a code twice.',
+        'A stolen code is worth seconds, not days. But a fake login page can still relay it live: TOTP is not <b>phishing-proof</b>.',
+      ],
+      focus: ['clock', 'phone', 'server', 'p-s', 'c-p'],
+      flows: [{ edge: 'c-p', label: 'T + 1' }, { edge: 'p-s', label: 'old code', tone: 'bad', delay: 0.6 }],
+      states: { server: 'bad' },
+      subs: { phone: 'shows 817 254', server: 'old code rejected' },
+      metrics: [{ label: 'Code lifetime', value: '30 s', tone: 'warn' }],
+      takeaway: 'TOTP = HMAC(secret, time window), truncated to 6 digits.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Your phone\'s clock is 4 minutes fast. What happens to your TOTP codes?',
+      options: ['Nothing, the codes only depend on the secret', 'They fail: the phone is 8 time steps ahead of the server', 'They work, but with 5 digits'],
+      answer: 1,
+      why: 'The time step is part of the HMAC input. Servers tolerate about one step (30 s) of drift, not eight.',
+    },
+    {
+      q: 'An attacker copies the server\'s database, including every user\'s TOTP secret. What can they do?',
+      options: ['Nothing: codes change every 30 s', 'Generate valid codes for any user at any time', 'Only read old codes'],
+      answer: 1,
+      why: 'The secret plus the clock is all it takes. Unlike password hashes, TOTP secrets must be stored in a form the server can use, so they need strong protection.',
+    },
+  ],
+  readMore: [
+    { title: 'One-time passwords (OTP) – example', url: 'https://cryptobook.nakov.com/more-cryptographic-concepts/one-time-passwords-otp-example' },
+  ],
+});
