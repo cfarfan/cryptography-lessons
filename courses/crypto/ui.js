@@ -132,3 +132,15 @@ FR_I18N.courseUi["vi"] = {   // Tiếng Việt
   "land.steps.lede": "Đi theo thứ tự, hoặc nhảy tới công cụ bạn sắp dùng. Mỗi bài mất khoảng bốn phút.",
   "land.credit": "Chủ đề và danh sách đọc phỏng theo {roadmap} của Svetlin Nakov (giấy phép MIT), được sắp xếp và viết lại. Các bài học và sơ đồ là nguyên bản.",
 };
+
+FR_I18N.courseUi["uk"] = {   // Українська
+  "site.title": "{site} · Криптографія в анімованих уроках",
+  "brand.sub": "Криптографія в анімаціях",
+  "roadmap.name": "Practical Cryptography for Developers",
+  "land.kicker": "Криптографія · {n} анімованих уроків",
+  "land.title": "Подивись, як працює ключ, а потім — як усе ламається",
+  "land.lede": "Хеші, MAC, зберігання паролів, обмін ключами, шифри, RSA, еліптичні криві, підписи, TLS і постквантова криптографія: що обіцяє кожен інструмент і як він класично ламається. {steps} кроків, {n} рухомих діаграм і швидка перевірка після кожного уроку.",
+  "land.steps.title": "{n} кроків, від відбитка до постквантової криптографії",
+  "land.steps.lede": "Іди по порядку або переходь одразу до інструмента, який зараз будеш використовувати. Кожен урок триває близько чотирьох хвилин.",
+  "land.credit": "Теми і списки для читання взято з {roadmap} від Svetlin Nakov (MIT License), перегруповано і переписано. Уроки та діаграми — оригінальні.",
+};
