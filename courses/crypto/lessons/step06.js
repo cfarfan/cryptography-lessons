@@ -1,1 +1,112 @@
-// Step 6
+// Step 6: Symmetric Ciphers
+window.LESSONS.push({
+  id: 'aes-blocks',
+  step: 6,
+  title: 'AES encrypts 16-byte blocks',
+  summary: 'A 1 MB report becomes 65,536 blocks of 16 bytes; AES turns each one into another 16-byte block under the key, in 10, 12 or 14 rounds.',
+  nodes: [
+    { id: 'file', label: 'Report.pdf', sub: '1 MB = 1,048,576 bytes', kind: 'data', icon: 'file', x: 120, y: 110, w: 200 },
+    { id: 'p1', label: 'P1', tag: '16 bytes', kind: 'cell', x: 340, y: 110, w: 64, appear: 1 },
+    { id: 'p2', label: 'P2', kind: 'cell', x: 420, y: 110, w: 64, appear: 1 },
+    { id: 'p3', label: 'P3', kind: 'cell', x: 500, y: 110, w: 64, appear: 1 },
+    { id: 'pd', label: '…', kind: 'cell', x: 575, y: 110, w: 50, appear: 1 },
+    { id: 'pn', label: 'P65,536', kind: 'cell', x: 680, y: 110, w: 110, appear: 1 },
+    { id: 'key', label: 'Key', sub: '128 bits', kind: 'data', icon: 'key', x: 110, y: 290, w: 170, appear: 2 },
+    { id: 'aes', label: 'AES', sub: '16 bytes in, 16 out', kind: 'service', tag: 'block cipher', icon: 'lock', x: 420, y: 290, w: 200, appear: 2 },
+    { id: 'rounds', label: 'One AES round', sub: 'SubBytes → ShiftRows → MixColumns → AddRoundKey', kind: 'note', x: 770, y: 290, w: 250, appear: 3 },
+    { id: 'c1', label: 'C1', kind: 'cell', x: 340, y: 460, w: 64, appear: 2 },
+    { id: 'c2', label: 'C2', kind: 'cell', x: 420, y: 460, w: 64, appear: 4 },
+    { id: 'c3', label: 'C3', kind: 'cell', x: 500, y: 460, w: 64, appear: 4 },
+    { id: 'cd', label: '…', kind: 'cell', x: 575, y: 460, w: 50, appear: 4 },
+    { id: 'cn', label: 'C65,536', kind: 'cell', x: 680, y: 460, w: 110, appear: 4 },
+  ],
+  edges: [
+    { id: 'f-p', from: 'file', to: 'p1', appear: 1 },
+    { id: 'k-a', from: 'key', to: 'aes', dashed: true, appear: 2 },
+    { id: 'p1-a', from: 'p1', to: 'aes', appear: 2 },
+    { id: 'a-c1', from: 'aes', to: 'c1', appear: 2 },
+    { id: 'p2-a', from: 'p2', to: 'aes', appear: 4 },
+    { id: 'p3-a', from: 'p3', to: 'aes', appear: 4 },
+    { id: 'pn-a', from: 'pn', to: 'aes', appear: 4 },
+    { id: 'a-c2', from: 'aes', to: 'c2', appear: 4 },
+    { id: 'a-c3', from: 'aes', to: 'c3', appear: 4 },
+    { id: 'a-cn', from: 'aes', to: 'cn', appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'A 1 MB file, a 16-byte machine',
+      text: [
+        'You must encrypt a 1 MB report with AES. AES never sees a file: it only takes exactly 16 bytes (128 bits) at a time.',
+        'That fixed chunk is the <b>block size</b>.',
+      ],
+      focus: ['file'],
+      metrics: [{ label: 'File', value: '1,048,576 bytes', tone: 'info' }, { label: 'AES block', value: '16 bytes', tone: 'info' }],
+    },
+    {
+      title: 'Cut the file into blocks',
+      text: [
+        'Split the file into 16-byte <b>blocks</b>: 1,048,576 ÷ 16 = 65,536 of them.',
+        'A file whose size is not a multiple of 16 gets padding, or a mode that needs none.',
+      ],
+      focus: ['file', 'p1', 'p2', 'p3', 'pd', 'pn', 'f-p'],
+      flows: [{ edge: 'f-p', label: 'split', tone: 'info' }],
+      metrics: [{ label: 'Blocks', value: '65,536', tone: 'info' }],
+    },
+    {
+      title: 'One block in, one block out',
+      text: [
+        'Block P1 and the key go into AES; block C1 comes out, again exactly 16 bytes.',
+        'A <b>block cipher</b> is a keyed shuffle of all 2<sup>128</sup> possible blocks: each key picks one reversible shuffle, so the same key turns C1 back into P1.',
+      ],
+      focus: ['p1', 'key', 'aes', 'c1', 'p1-a', 'k-a', 'a-c1'],
+      flows: [{ edge: 'p1-a', label: 'P1' }, { edge: 'k-a', label: 'key', tone: 'info' }, { edge: 'a-c1', label: 'C1', tone: 'good', delay: 1.0 }],
+      callout: { node: 'c1', text: 'C1 = 3f a9 07 c2 … (16 bytes)', below: true },
+      takeaway: 'Same size in and out; only the key can undo it.',
+    },
+    {
+      title: 'Inside: the same round, repeated',
+      text: [
+        'AES scrambles a block in <b>rounds</b>: substitute bytes, shift rows, mix columns, add a round key. A longer key gets more rounds.',
+        'The block stays 16 bytes for every key size; only the key and round count change.',
+      ],
+      focus: ['aes', 'key', 'rounds', 'k-a'],
+      flows: [{ edge: 'k-a', label: 'round keys', tone: 'info' }],
+      states: { aes: 'pulse' },
+      subs: { key: '128, 192 or 256 bits', aes: 'AES-128: 10 rounds' },
+      metrics: [{ label: 'AES-128', value: '10 rounds' }, { label: 'AES-192', value: '12 rounds' }, { label: 'AES-256', value: '14 rounds' }],
+    },
+    {
+      title: 'Now do it 65,536 times',
+      text: [
+        'Every block goes through the same AES with the same key. With AES instructions in the CPU, the whole megabyte takes about a millisecond or less.',
+        'How the blocks are tied together is the job of a <b>mode of operation</b>: the next lessons.',
+      ],
+      focus: ['aes', 'p1', 'p2', 'p3', 'pn', 'c1', 'c2', 'c3', 'cn', 'p2-a', 'p3-a', 'pn-a', 'a-c2', 'a-c3', 'a-cn', 'p1-a', 'a-c1'],
+      flows: [
+        { edge: 'p2-a', label: 'P2' }, { edge: 'p3-a', label: 'P3', delay: 0.3 }, { edge: 'pn-a', label: 'P65,536', delay: 0.6 },
+        { edge: 'a-c2', tone: 'good', delay: 1.1 }, { edge: 'a-c3', tone: 'good', delay: 1.4 }, { edge: 'a-cn', tone: 'good', delay: 1.7 },
+      ],
+      states: { aes: 'good' },
+      metrics: [{ label: 'AES calls', value: '65,536', tone: 'good' }, { label: 'Output', value: '1,048,576 bytes', tone: 'good' }],
+      takeaway: 'AES is a 16-byte machine; a mode turns it into a file cipher.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'You switch from AES-128 to AES-256. What changes?',
+      options: ['The block grows to 32 bytes', 'The key grows to 256 bits and rounds go from 10 to 14', 'Ciphertext becomes twice as long', 'Nothing: the names are marketing'],
+      answer: 1,
+      why: 'AES always uses 16-byte blocks. The number in the name is the key size, which also sets the round count: 10, 12 or 14.',
+    },
+    {
+      q: 'How many 16-byte AES blocks does a 64 KB (65,536-byte) message have?',
+      options: ['4,096', '65,536', '1,024', '16'],
+      answer: 0,
+      why: 'Divide the size by the block size: 65,536 ÷ 16 = 4,096 blocks.',
+    },
+  ],
+  readMore: [
+    { title: 'The AES cipher – concepts', url: 'https://cryptobook.nakov.com/symmetric-key-ciphers/aes-cipher-concepts' },
+    { title: 'Symmetric key ciphers', url: 'https://cryptobook.nakov.com/symmetric-key-ciphers' },
+  ],
+});
