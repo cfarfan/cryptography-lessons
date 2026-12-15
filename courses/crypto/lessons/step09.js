@@ -97,3 +97,110 @@ window.LESSONS.push({
     { title: 'Elliptic curve cryptography (ECC)', url: 'https://cryptobook.nakov.com/asymmetric-key-ciphers/elliptic-curve-cryptography-ecc' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'ecdh',
+  step: 9,
+  title: 'ECDH and X25519',
+  summary: 'Two phones swap 32-byte public points in the open and each multiplies by its own secret: both land on the same point, while an eavesdropper cannot.',
+  nodes: [
+    { id: 'alice', label: 'Alice\'s phone', sub: 'secret a', kind: 'user', icon: 'mobile', x: 140, y: 270, w: 200 },
+    { id: 'bob', label: 'Bob\'s phone', sub: 'secret b', kind: 'user', icon: 'mobile', x: 820, y: 270, w: 200 },
+    { id: 'eve', label: 'Eavesdropper', sub: 'sees G, A and B', kind: 'external', tag: 'attacker', icon: 'mask', x: 480, y: 100, w: 200, appear: 3 },
+    { id: 'sa', label: 'a·B', sub: 'toy: 3·(5G) = 15G', kind: 'data', tag: 'Alice gets', icon: 'key', x: 140, y: 450, w: 200, appear: 2 },
+    { id: 'sb', label: 'b·A', sub: 'toy: 5·(3G) = 15G', kind: 'data', tag: 'Bob gets', icon: 'key', x: 820, y: 450, w: 200, appear: 2 },
+    { id: 'keys', label: 'Session keys', sub: 'HKDF(secret) → AES keys', kind: 'service', tag: 'KDF', icon: 'layers', x: 480, y: 450, w: 220, appear: 4 },
+  ],
+  edges: [
+    { id: 'a-b', from: 'alice', to: 'bob', label: 'A = a·G', bend: -60 },
+    { id: 'b-a', from: 'bob', to: 'alice', label: 'B = b·G', bend: -60 },
+    { id: 'a-sa', from: 'alice', to: 'sa', appear: 2 },
+    { id: 'b-sb', from: 'bob', to: 'sb', appear: 2 },
+    { id: 'sa-k', from: 'sa', to: 'keys', appear: 4 },
+    { id: 'sb-k', from: 'sb', to: 'keys', appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'Each side picks a secret number',
+      text: [
+        'Alice and Bob want a shared key, but every message between them crosses the open internet.',
+        'Each picks a random secret (a, b) and computes a public point: A = a·G, B = b·G. With <b>X25519</b>, each public key is 32 bytes. Toy: a = 3, b = 5.',
+      ],
+      focus: ['alice', 'bob'],
+      states: { alice: 'pulse', bob: 'pulse' },
+      subs: { alice: 'secret a · toy a = 3', bob: 'secret b · toy b = 5' },
+      metrics: [{ label: 'Public key', value: '32 B', tone: 'info' }, { label: 'Secret', value: '32 B', tone: 'info' }],
+    },
+    {
+      title: 'Swap the public points in the open',
+      text: [
+        'They send A and B to each other. Nothing secret travels.',
+        'TLS 1.3 carries A in the ClientHello and B in the ServerHello as a <b>key share</b>; Signal does the same with prekeys.',
+      ],
+      focus: ['alice', 'bob', 'a-b', 'b-a'],
+      flows: [{ edge: 'a-b', label: 'A' }, { edge: 'b-a', label: 'B', delay: 0.6 }],
+    },
+    {
+      title: 'Both land on the same point',
+      text: [
+        'Alice multiplies Bob\'s point by her secret: a·B. Bob does b·A. Both equal a·b·G, the <b>shared secret</b>.',
+        'Toy: 3·(5G) = 5·(3G) = 15G. Order does not matter.',
+      ],
+      focus: ['alice', 'bob', 'sa', 'sb', 'a-sa', 'b-sb'],
+      flows: [{ edge: 'a-sa', label: '×a', tone: 'good' }, { edge: 'b-sb', label: '×b', tone: 'good', delay: 0.3 }],
+      states: { sa: 'good', sb: 'good' },
+      takeaway: 'a·(b·G) = b·(a·G): same secret, never sent.',
+    },
+    {
+      title: 'The eavesdropper is stuck',
+      text: [
+        'The eavesdropper copied G, A and B. To get a·b·G she needs a or b, which means solving the curve\'s discrete log.',
+        'Adding A and B gives (a + b)·G, which is useless. That gap is the <b>Diffie–Hellman problem</b>.',
+      ],
+      focus: ['eve', 'a-b', 'b-a', 'sa', 'sb'],
+      flows: [{ edge: 'a-b', label: 'A', tone: 'warn' }, { edge: 'b-a', label: 'B', tone: 'warn', delay: 0.6 }],
+      states: { eve: 'bad', sa: 'good', sb: 'good' },
+      callout: { node: 'eve', text: 'A + B = 8G, not 15G. No a, no b.', below: true },
+    },
+    {
+      title: 'Feed the secret through a KDF',
+      text: [
+        'A curve coordinate is not uniformly random bytes, so it never becomes a key directly.',
+        'Each side runs it through a <b>KDF</b> such as HKDF, mixed with the handshake transcript, to get AES keys. Both get identical keys.',
+      ],
+      focus: ['sa', 'sb', 'keys', 'sa-k', 'sb-k'],
+      flows: [{ edge: 'sa-k', label: '32 B', tone: 'good' }, { edge: 'sb-k', label: '32 B', tone: 'good', delay: 0.3 }],
+      states: { keys: 'good' },
+      metrics: [{ label: 'Shared secret', value: '32 B', tone: 'info' }, { label: 'Keys', value: 'AES-256', tone: 'good' }],
+    },
+    {
+      title: 'Throw a and b away',
+      text: [
+        'After the handshake both phones delete a and b. Next session, new ones.',
+        'Even if a long-term key leaks later, recorded traffic stays locked: <b>forward secrecy</b>.',
+      ],
+      focus: ['alice', 'bob', 'keys'],
+      states: { alice: 'good', bob: 'good', keys: 'good' },
+      subs: { alice: 'a deleted', bob: 'b deleted' },
+      metrics: [{ label: 'Forward secrecy', value: 'yes', tone: 'good' }],
+      takeaway: 'Fresh curve secrets per session, one shared point, a KDF on top.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'An attacker records an X25519 handshake today and steals the server\'s certificate key next year. Can she decrypt the recording?',
+      options: ['Yes, the certificate key decrypts the session', 'No, the session secret came from one-time a and b that were deleted', 'Yes, but only if the session used AES-128'],
+      answer: 1,
+      why: 'With ephemeral ECDH the certificate key only signs; the session key came from a and b, which no longer exist. That is forward secrecy.',
+    },
+    {
+      q: 'Why do Alice and Bob run the shared point through HKDF instead of using it as the AES key directly?',
+      options: ['To make it shorter for the network', 'Because a curve coordinate is not uniform random bytes, and one secret should yield several separate keys', 'So the eavesdropper cannot see the point'],
+      answer: 1,
+      why: 'A KDF turns a structured secret into uniform, independent keys (client→server, server→client, and so on).',
+    },
+  ],
+  readMore: [
+    { title: 'ECDH key exchange', url: 'https://cryptobook.nakov.com/asymmetric-key-ciphers/ecdh-key-exchange' },
+  ],
+});
