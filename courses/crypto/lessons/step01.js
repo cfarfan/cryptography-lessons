@@ -208,3 +208,107 @@ window.LESSONS.push({
     { title: 'Secure hash algorithms', url: 'https://cryptobook.nakov.com/cryptographic-hash-functions/secure-hash-algorithms' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'proof-of-work',
+  step: 1,
+  title: 'Proof of work',
+  summary: 'A miner must find a nonce whose SHA-256 digest starts with 0000: about 65,536 tries on average, while anyone can check the answer with one hash.',
+  nodes: [
+    { id: 'blk', label: 'Block data', sub: 'transactions + nonce 0', kind: 'data', icon: 'box', x: 130, y: 210, w: 200 },
+    { id: 'sha', label: 'SHA-256', sub: 'one hash per try', kind: 'service', tag: 'hash', icon: 'sum', x: 450, y: 210, w: 170 },
+    { id: 'chk', label: 'Starts 0000?', sub: 'the target', kind: 'service', tag: 'check', icon: 'filter', x: 810, y: 210, w: 190 },
+    { id: 'ver', label: 'Any node', sub: 'checks the answer', kind: 'user', icon: 'users', x: 810, y: 440, w: 190, appear: 4 },
+  ],
+  edges: [
+    { id: 'b-s', from: 'blk', to: 'sha', label: 'data + nonce' },
+    { id: 's-c', from: 'sha', to: 'chk', label: 'digest' },
+    { id: 'c-b', from: 'chk', to: 'blk', label: 'no: nonce + 1', bend: -110, appear: 1 },
+    { id: 'c-v', from: 'chk', to: 'ver', appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'A puzzle only brute force can solve',
+      text: [
+        'A miner wants to publish a block. The rule: SHA-256 of the block, including a counter called the <b>nonce</b>, must start with four hex zeros.',
+        'With nonce 0 the digest starts with 8c1f. Not good enough.',
+      ],
+      focus: ['blk', 'sha', 'chk', 'b-s', 's-c'],
+      flows: [{ edge: 'b-s', label: 'nonce 0' }, { edge: 's-c', label: '8c1f…', tone: 'bad', delay: 0.9 }],
+      states: { chk: 'bad' },
+      metrics: [{ label: 'Target', value: '0000…', tone: 'info' }, { label: 'Tries', value: '1', tone: 'info' }],
+    },
+    {
+      title: 'Try, fail, add one, repeat',
+      text: [
+        'Hashes are unpredictable, so there is <b>no shortcut</b>: the miner increments the nonce and hashes again.',
+        'Each hex digit is 0 with a 1 in 16 chance, so four zeros happen once in 16⁴ tries.',
+      ],
+      focus: ['blk', 'sha', 'chk', 'b-s', 's-c', 'c-b'],
+      flows: [
+        { edge: 'b-s', label: 'nonce 1' },
+        { edge: 's-c', label: '3a07…', tone: 'bad', delay: 0.8 },
+        { edge: 'c-b', label: 'nonce + 1', tone: 'warn', delay: 1.6 },
+      ],
+      subs: { blk: 'transactions + nonce 1, 2, 3…' },
+      states: { chk: 'bad' },
+      metrics: [{ label: 'Chance per try', value: '1 / 65,536', tone: 'warn' }, { label: 'Tries', value: '3', tone: 'info' }],
+    },
+    {
+      title: 'About 65,536 tries later',
+      text: [
+        'On average it takes 16⁴ = 65,536 tries. In this toy run, nonce 71,284 gives a digest starting 0000a91c.',
+        'That nonce is the <b>proof of work</b>: evidence that someone spent real computation.',
+      ],
+      focus: ['blk', 'sha', 'chk', 'b-s', 's-c'],
+      flows: [{ edge: 'b-s', label: 'nonce 71,284' }, { edge: 's-c', label: '0000a91c…', tone: 'good', delay: 0.9 }],
+      subs: { blk: 'transactions + nonce 71,284' },
+      states: { chk: 'good' },
+      callout: { node: 'chk', text: '0000a91c… found (toy run)', below: true },
+      metrics: [{ label: 'Average tries', value: '65,536', tone: 'info' }, { label: 'This run', value: '71,285', tone: 'good' }],
+    },
+    {
+      title: 'One more zero: 16× the work',
+      text: [
+        'Raise the target to five zeros and the average becomes 16⁵ ≈ 1 million tries; six zeros, about 16.8 million.',
+        'This knob is the <b>difficulty</b>. Bitcoin turns it up so that the whole network needs about 10 minutes per block.',
+      ],
+      focus: ['sha', 'chk', 's-c', 'c-b'],
+      flows: [{ edge: 's-c', label: '0000f3…', tone: 'bad' }, { edge: 'c-b', label: 'not enough', tone: 'warn', delay: 0.8 }],
+      subs: { chk: 'target: 5 zeros' },
+      labels: { 'c-b': 'no: keep going' },
+      states: { chk: 'warn' },
+      metrics: [{ label: '4 zeros', value: '65,536', tone: 'info' }, { label: '5 zeros', value: '1,048,576', tone: 'warn' }, { label: '6 zeros', value: '16.8 M', tone: 'bad' }],
+    },
+    {
+      title: 'Checking costs one hash',
+      text: [
+        'Anyone can verify the work: hash the block with the published nonce once and look at the first digits.',
+        'Hard to find, trivial to check: this <b>asymmetry</b> is what makes proof of work useful against spam and in blockchains.',
+      ],
+      focus: ['chk', 'ver', 'c-v'],
+      flows: [{ edge: 'c-v', label: 'nonce 71,284', tone: 'good' }],
+      subs: { chk: 'target: 4 zeros', ver: '1 hash: valid' },
+      states: { ver: 'good', chk: 'good' },
+      metrics: [{ label: 'Miner', value: '≈ 65,536 hashes', tone: 'warn' }, { label: 'Verifier', value: '1 hash', tone: 'good' }],
+      takeaway: 'Proof of work: costly to find, one hash to verify; each extra hex zero is 16× more work.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A puzzle needs a digest starting with 3 hex zeros. About how many tries does it take on average?',
+      options: ['3', '48', '4,096', '65,536'],
+      answer: 2,
+      why: 'Each hex digit is 0 with probability 1/16, so three zeros take about 16³ = 4,096 tries.',
+    },
+    {
+      q: 'Why can a verifier check a proof of work so cheaply?',
+      options: ['It reuses the miner\'s GPU', 'It only hashes the block once with the given nonce', 'It trusts the miner\'s signature', 'It checks a random sample of the tries'],
+      answer: 1,
+      why: 'Finding the nonce needs many tries, but checking needs one hash of the block with that nonce.',
+    },
+  ],
+  readMore: [
+    { title: 'Proof-of-work hash functions', url: 'https://cryptobook.nakov.com/cryptographic-hash-functions/proof-of-work-hash-functions' },
+  ],
+});
