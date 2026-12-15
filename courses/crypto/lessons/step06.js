@@ -110,3 +110,112 @@ window.LESSONS.push({
     { title: 'Symmetric key ciphers', url: 'https://cryptobook.nakov.com/symmetric-key-ciphers' },
   ],
 });
+
+(function () {
+  // A 5×5 smiley: 1 = ink block (all FF bytes), 0 = background block (all 00 bytes).
+  const face = ['01010', '01010', '00000', '10001', '01110'];
+  const ctr = ['9b', '41', 'e7', '0d', '5a', 'c3', '28', 'f6', '73', 'b0', '1e', '8c', '64', 'd9', '37',
+    'a2', '5f', '06', 'eb', '91', '4c', 'b8', '2d', '70', 'f3'];   // 25 different values: no pattern
+  const cell = (id, label, x, y, extra) => Object.assign({ id, label, kind: 'cell', x, y, w: 52 }, extra);
+  const nodes = [], left = [], ecb = [], ctrIds = [], inkL = {}, inkE = {}, allGood = {};
+  face.forEach((row, r) => row.split('').forEach((bit, c) => {
+    const y = 140 + 64 * r, ink = bit === '1';
+    nodes.push(cell(`l${r}${c}`, ink ? 'FF' : '00', 80 + 66 * c, y));
+    nodes.push(cell(`e${r}${c}`, ink ? '7e' : 'c4', 616 + 66 * c, y, { appear: 1, hide: 3 }));
+    nodes.push(cell(`t${r}${c}`, ctr[r * 5 + c], 616 + 66 * c, y, { appear: 3 }));
+    left.push(`l${r}${c}`); ecb.push(`e${r}${c}`); ctrIds.push(`t${r}${c}`);
+    if (ink) { inkL[`l${r}${c}`] = 'warn'; inkE[`e${r}${c}`] = 'bad'; }
+    allGood[`t${r}${c}`] = 'good';
+  }));
+  nodes.push({ id: 'enc', label: 'AES', sub: 'ECB mode', kind: 'service', icon: 'lock', x: 480, y: 268, w: 120, appear: 1 });
+
+  window.LESSONS.push({
+    id: 'ecb-leaks',
+    step: 6,
+    title: 'ECB leaks patterns',
+    summary: 'A tiny smiley icon encrypted block by block in ECB mode still shows its smile; CTR turns it into noise.',
+    groups: [
+      { id: 'gl', label: 'Plaintext: 25 blocks', x: 40, y: 92, w: 344, h: 340 },
+      { id: 'ge', label: 'ECB ciphertext', x: 576, y: 92, w: 344, h: 340, appear: 1, hide: 3 },
+      { id: 'gt', label: 'CTR ciphertext', x: 576, y: 92, w: 344, h: 340, appear: 3 },
+    ],
+    nodes,
+    edges: [
+      { id: 'l-x', from: 'l24', to: 'enc', appear: 1 },
+      { id: 'x-e', from: 'enc', to: 'e20', appear: 1, hide: 3 },
+      { id: 'x-t', from: 'enc', to: 't20', appear: 3 },
+    ],
+    steps: [
+      {
+        title: 'An icon made of blocks',
+        text: [
+          'Here is a tiny 5×5 icon. Each cell stands for one 16-byte block: background blocks are all <code>00</code> bytes, ink blocks all <code>FF</code>.',
+          'So the image has only two different blocks. That <b>repetition</b> is normal in real files.',
+        ],
+        focus: ['gl'].concat(left),
+        states: inkL,
+        metrics: [{ label: 'Blocks', value: '25', tone: 'info' }, { label: 'Different blocks', value: '2', tone: 'info' }],
+      },
+      {
+        title: 'ECB: each block on its own',
+        text: [
+          'The simplest mode, <b>ECB</b> (electronic codebook), encrypts every block separately with the same key.',
+          'Every <code>00</code> block becomes <code>c4…</code> and every <code>FF</code> block becomes <code>7e…</code>. Same input, same output, every time.',
+        ],
+        focus: ['gl', 'ge', 'enc', 'l-x', 'x-e'].concat(left, ecb),
+        flows: [{ edge: 'l-x', label: '00…' }, { edge: 'x-e', label: 'c4…', tone: 'bad', delay: 0.9 }],
+        states: Object.assign({}, inkL, inkE),
+      },
+      {
+        title: 'The smile survives encryption',
+        text: [
+          'Nobody can read <code>7e…</code> without the key. But anyone can see where the equal blocks are, and the outline is the <b>leak</b>.',
+          'The same happens with repeated records in a database or fixed headers in a file.',
+        ],
+        focus: ['ge'].concat(ecb),
+        states: inkE,
+        metrics: [{ label: 'Different ciphertext blocks', value: '2', tone: 'bad' }, { label: 'Smile visible', value: 'yes', tone: 'bad' }],
+        takeaway: 'ECB hides the bytes but not which blocks are equal.',
+      },
+      {
+        title: 'CTR: every position gets its own value',
+        text: [
+          'In <b>CTR</b> mode each block is mixed with a different counter value before it becomes ciphertext (CBC chains in the previous block instead).',
+          'The 16 equal background blocks now turn into 16 unrelated ciphertexts. The smile is gone.',
+        ],
+        focus: ['gl', 'gt', 'enc', 'l-x', 'x-t'].concat(left, ctrIds),
+        flows: [{ edge: 'l-x', label: '00…' }, { edge: 'x-t', label: '1e…', tone: 'good', delay: 0.9 }],
+        states: inkL,
+        subs: { enc: 'CTR mode' },
+        metrics: [{ label: 'Different ciphertext blocks', value: '25', tone: 'good' }, { label: 'Smile visible', value: 'no', tone: 'good' }],
+      },
+      {
+        title: 'Rule: never use ECB',
+        text: [
+          'Libraries still offer ECB, often as the default when no mode is given. Pick an <b>authenticated mode</b> such as AES-GCM, which is built on CTR.',
+        ],
+        focus: ['gt'].concat(ctrIds),
+        states: allGood,
+        metrics: [{ label: 'ECB', value: 'avoid', tone: 'bad' }, { label: 'GCM', value: 'use', tone: 'good' }],
+        takeaway: 'Equal plaintext blocks must not give equal ciphertext blocks.',
+      },
+    ],
+    quiz: [
+      {
+        q: 'A table stores each customer\'s country, encrypted with AES-ECB under one key. What can an attacker with the table learn?',
+        options: ['Nothing: AES is secure', 'Which customers share a country, and how many per country', 'The encryption key', 'Only the number of rows'],
+        answer: 1,
+        why: 'ECB maps equal plaintext blocks to equal ciphertext blocks, so equal countries show up as equal ciphertexts and can be counted.',
+      },
+      {
+        q: 'Why does CTR mode hide the smile?',
+        options: ['It uses a longer key', 'It compresses the image first', 'Each block position gets a different counter, so equal blocks encrypt differently', 'It skips the background blocks'],
+        answer: 2,
+        why: 'The counter makes every position unique. Equal plaintext blocks at different positions no longer produce equal ciphertext.',
+      },
+    ],
+    readMore: [
+      { title: 'Cipher block modes', url: 'https://cryptobook.nakov.com/symmetric-key-ciphers/cipher-block-modes' },
+    ],
+  });
+})();
