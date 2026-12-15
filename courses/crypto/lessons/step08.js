@@ -110,3 +110,107 @@ window.LESSONS.push({
     { title: 'Asymmetric key ciphers', url: 'https://cryptobook.nakov.com/asymmetric-key-ciphers' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'textbook-rsa',
+  step: 8,
+  title: 'Textbook RSA is broken',
+  summary: 'A "yes"/"no" vote encrypted with raw RSA is read by anyone who encrypts both answers with the public key and compares; OAEP\'s randomness stops it.',
+  nodes: [
+    { id: 'pub', label: 'Election public key', sub: '(n, e): anyone can get it', kind: 'data', icon: 'key', x: 480, y: 80, w: 250 },
+    { id: 'voter', label: 'Voter', sub: 'votes "yes"', kind: 'user', icon: 'vote', x: 110, y: 270, w: 180 },
+    { id: 'enc', label: 'RSA encrypt', sub: 'c = m^e mod n, raw', kind: 'service', icon: 'lock', x: 480, y: 270, w: 210 },
+    { id: 'box', label: 'Ballot server', sub: 'stores c', kind: 'service', icon: 'inbox', x: 850, y: 270, w: 180 },
+    { id: 'eve', label: 'Eve', sub: 'sees ballots in transit', kind: 'external', tag: 'attacker', icon: 'mask', x: 480, y: 460, w: 210, appear: 2 },
+    { id: 'table', label: 'Eve\'s guess table', sub: '"yes" → 5c1f… · "no" → 0e73…', kind: 'note', x: 820, y: 460, w: 240, appear: 2 },
+  ],
+  edges: [
+    { id: 'p-e', from: 'pub', to: 'enc', dashed: true },
+    { id: 'v-e', from: 'voter', to: 'enc' },
+    { id: 'e-b', from: 'enc', to: 'box' },
+    { id: 'e-eve', from: 'enc', to: 'eve', label: 'copy', dashed: true, appear: 2 },
+    { id: 'eve-t', from: 'eve', to: 'table', label: 'compare', appear: 2 },
+  ],
+  steps: [
+    {
+      title: 'A secret ballot with RSA',
+      text: [
+        'An online vote encrypts each ballot with the election\'s RSA public key, straight from the formula: <code>c = m^e mod n</code>, no padding.',
+        'That is <b>textbook RSA</b>. There are only two possible messages: "yes" and "no".',
+      ],
+      focus: ['pub', 'voter', 'enc', 'box', 'p-e', 'v-e', 'e-b'],
+      flows: [{ edge: 'p-e', label: '(n, e)', tone: 'info' }, { edge: 'v-e', label: '"yes"', delay: 0.3 }, { edge: 'e-b', label: '5c1f…', delay: 1.1 }],
+      metrics: [{ label: 'Possible votes', value: '2', tone: 'warn' }],
+    },
+    {
+      title: 'Same vote, same ciphertext',
+      text: [
+        'Nothing random goes into the formula. Every "yes" encrypts to exactly <code>5c1f…</code>, every time, for every voter.',
+        'Textbook RSA is <b>deterministic</b>.',
+      ],
+      focus: ['voter', 'enc', 'box', 'v-e', 'e-b'],
+      flows: [{ edge: 'v-e', label: '"yes"', count: 2 }, { edge: 'e-b', label: '5c1f…', tone: 'warn', count: 2, delay: 1.0 }],
+      states: { enc: 'warn' },
+      callout: { node: 'enc', text: '"yes" → 5c1f…, again and again', below: true },
+    },
+    {
+      title: 'Eve encrypts every possible vote',
+      text: [
+        'The public key is public, so Eve encrypts "yes" and "no" herself. Two encryptions build her whole <b>guess table</b>.',
+        'She never needs the private key.',
+      ],
+      focus: ['eve', 'table', 'pub', 'eve-t'],
+      flows: [{ edge: 'eve-t', label: '"yes", "no"', tone: 'info' }],
+      metrics: [{ label: 'Encryptions Eve needs', value: '2', tone: 'bad' }],
+    },
+    {
+      title: 'Match, and the vote is out',
+      text: [
+        'Eve copies a ballot off the network and looks it up: <code>5c1f…</code> is "yes". Every ballot is readable the same way.',
+        'With few possible messages, a deterministic cipher is a <b>lookup table</b>.',
+      ],
+      focus: ['enc', 'eve', 'table', 'e-eve', 'eve-t'],
+      flows: [{ edge: 'e-eve', label: '5c1f…', tone: 'bad' }, { edge: 'eve-t', label: 'match: "yes"', tone: 'bad', delay: 0.9 }],
+      states: { eve: 'bad', voter: 'bad' },
+      subs: { table: '5c1f… = "yes" ✓' },
+      metrics: [{ label: 'Ballots read', value: 'all', tone: 'bad' }],
+      takeaway: 'Deterministic encryption + a small set of messages = no secrecy.',
+    },
+    {
+      title: 'OAEP adds randomness',
+      text: [
+        '<b>OAEP</b> padding mixes fresh random bytes into the message before the RSA step. The same "yes" now gives a different ciphertext every time.',
+        'Eve\'s table matches nothing, and OAEP also blocks other tampering tricks.',
+      ],
+      focus: ['voter', 'enc', 'box', 'eve', 'table', 'v-e', 'e-b', 'e-eve', 'eve-t'],
+      flows: [
+        { edge: 'v-e', label: '"yes"' },
+        { edge: 'e-b', label: '91a4…', tone: 'good', delay: 0.9 },
+        { edge: 'e-eve', label: '91a4…', delay: 0.9 },
+        { edge: 'eve-t', label: 'no match', tone: 'good', delay: 1.7 },
+      ],
+      states: { enc: 'good', voter: 'good' },
+      subs: { enc: 'RSA-OAEP: random padding', table: '91a4… → no match' },
+      metrics: [{ label: 'Same vote, same ciphertext', value: 'never', tone: 'good' }],
+      takeaway: 'Never use raw RSA. Encrypt with RSA-OAEP (and sign with RSA-PSS).',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A hospital encrypts each patient\'s blood type (8 possible values) with raw RSA under a published key. How hard is it to read them all?',
+      options: ['Impossible without the private key', 'Easy: encrypt all 8 values and compare', 'It needs factoring n', 'Only possible with a quantum computer'],
+      answer: 1,
+      why: 'Raw RSA is deterministic and the key is public, so 8 encryptions give a complete lookup table.',
+    },
+    {
+      q: 'What does OAEP change?',
+      options: ['It makes the key longer', 'It hides the public key', 'It mixes random bytes into each message, so ciphertexts never repeat', 'It replaces RSA with AES'],
+      answer: 2,
+      why: 'OAEP is randomized padding applied before the RSA operation. Same message, different ciphertext each time, so guess-and-compare fails.',
+    },
+  ],
+  readMore: [
+    { title: 'The RSA cryptosystem – concepts', url: 'https://cryptobook.nakov.com/asymmetric-key-ciphers/the-rsa-cryptosystem-concepts' },
+    { title: 'RSA encrypt / decrypt – examples', url: 'https://cryptobook.nakov.com/asymmetric-key-ciphers/rsa-encrypt-decrypt-examples' },
+  ],
+});
