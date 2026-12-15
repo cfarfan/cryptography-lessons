@@ -206,3 +206,100 @@ window.LESSONS.push({
     { title: 'ECDSA: sign / verify messages', url: 'https://cryptobook.nakov.com/digital-signatures/ecdsa-sign-verify-messages' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'ed25519',
+  step: 10,
+  title: 'Ed25519',
+  summary: 'You create an SSH key with ssh-keygen -t ed25519: the nonce comes from a hash instead of a random generator, keys are 32 bytes and signatures 64.',
+  nodes: [
+    { id: 'priv', label: 'Private key', sub: '32-byte seed', kind: 'data', tag: 'secret', icon: 'key', x: 140, y: 120, w: 200 },
+    { id: 'msg', label: 'Login data', sub: 'SSH session to sign', kind: 'data', icon: 'file', x: 140, y: 420, w: 200 },
+    { id: 'rng', label: 'Random generator', sub: 'ECDSA needs it each time', kind: 'tool', icon: 'dice', x: 480, y: 110, w: 230 },
+    { id: 'nonce', label: 'Nonce', sub: 'ECDSA: random k', kind: 'service', tag: 'per signature', icon: 'sum', x: 480, y: 290, w: 230 },
+    { id: 'sig', label: 'Signature', sub: 'R ‖ S · 64 bytes', kind: 'data', icon: 'receipt', x: 820, y: 240, w: 200, appear: 2 },
+    { id: 'server', label: 'SSH server', sub: 'authorized_keys', kind: 'service', icon: 'server', x: 820, y: 425, w: 200, appear: 3 },
+  ],
+  edges: [
+    { id: 'r-n', from: 'rng', to: 'nonce', label: 'random k', dashed: true },
+    { id: 'p-n', from: 'priv', to: 'nonce', appear: 1 },
+    { id: 'm-n', from: 'msg', to: 'nonce', appear: 1 },
+    { id: 'n-s', from: 'nonce', to: 'sig', label: 'r', appear: 2 },
+    { id: 's-v', from: 'sig', to: 'server', appear: 3 },
+  ],
+  steps: [
+    {
+      title: 'ECDSA bets on the random generator',
+      text: [
+        'ECDSA needs a fresh random nonce for every signature. A weak generator (a cloned VM, a buggy library) can leak the key.',
+        'You are making an SSH key and want to remove that <b>failure mode</b> entirely.',
+      ],
+      focus: ['rng', 'nonce', 'r-n'],
+      flows: [{ edge: 'r-n', tone: 'warn' }],
+      states: { rng: 'warn' },
+    },
+    {
+      title: 'EdDSA hashes its way to the nonce',
+      text: [
+        'Ed25519 computes the nonce as SHA-512 of a secret half of the hashed key plus the message. No random generator at signing time.',
+        'Same message, same nonce; different message, different nonce. This <b>deterministic nonce</b> cannot repeat by accident.',
+      ],
+      focus: ['priv', 'msg', 'nonce', 'p-n', 'm-n'],
+      flows: [{ edge: 'p-n', label: 'key half' }, { edge: 'm-n', label: 'msg', delay: 0.3 }],
+      states: { nonce: 'good' },
+      subs: { nonce: 'SHA-512(key half ‖ msg)', rng: 'not needed' },
+      labels: { 'r-n': 'not used' },
+      takeaway: 'No randomness while signing, so no bad-randomness bugs.',
+    },
+    {
+      title: 'Small keys, small signatures',
+      text: [
+        'The nonce gives the point R; the signature is R plus a number S: 64 bytes in total.',
+        'The public key is 32 bytes. Ed25519 offers about 128-bit security on the <b>edwards25519</b> curve, same field as X25519.',
+      ],
+      focus: ['nonce', 'sig', 'n-s'],
+      flows: [{ edge: 'n-s', label: 'R', tone: 'good' }],
+      states: { sig: 'good' },
+      metrics: [{ label: 'Public key', value: '32 B', tone: 'good' }, { label: 'Signature', value: '64 B', tone: 'good' }, { label: 'Security', value: '~128-bit', tone: 'info' }],
+    },
+    {
+      title: 'SSH login with ssh-ed25519',
+      text: [
+        '<code>ssh-keygen -t ed25519</code> writes a public line like <code>ssh-ed25519 AAAAC3Nz…</code> that you add to the server\'s <b>authorized_keys</b>.',
+        'At login your laptop signs the session data; the server checks it with that 32-byte key.',
+      ],
+      focus: ['sig', 'server', 's-v'],
+      flows: [{ edge: 's-v', label: 'sig', tone: 'good' }],
+      states: { server: 'good' },
+      subs: { server: 'authorized_keys · OK' },
+      callout: { node: 'server', text: 'ssh-ed25519 AAAAC3Nz… you@laptop', below: true },
+    },
+    {
+      title: 'Fast and hard to misuse',
+      text: [
+        'Ed25519 signs and verifies quickly and was designed to run in <b>constant time</b>, so timing does not leak the key.',
+        'For new signing keys it is the default choice in SSH, and is widely used for package and commit signing.',
+      ],
+      focus: ['priv', 'msg', 'nonce', 'sig', 'server'],
+      states: { nonce: 'good', sig: 'good', server: 'good' },
+      takeaway: 'Ed25519: deterministic nonces, 32-byte keys, 64-byte signatures.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'You sign the same message twice with the same Ed25519 key. What do you get?',
+      options: ['Two different signatures, because of a random nonce', 'The same signature both times', 'An error: messages can only be signed once'],
+      answer: 1,
+      why: 'The nonce is a hash of the key and the message, so the same inputs give the same nonce and the same signature.',
+    },
+    {
+      q: 'A fleet of VMs is cloned from one snapshot, so their random generators start in the same state. Which signing keys are most at risk?',
+      options: ['Ed25519 keys', 'ECDSA keys signing with random nonces', 'Both equally'],
+      answer: 1,
+      why: 'Cloned generators can hand two signatures the same k, and ECDSA then leaks the key. Ed25519 does not use the generator when signing.',
+    },
+  ],
+  readMore: [
+    { title: 'EdDSA and Ed25519', url: 'https://cryptobook.nakov.com/digital-signatures/eddsa-and-ed25519' },
+  ],
+});
