@@ -111,3 +111,116 @@ window.LESSONS.push({
     { title: 'Diffie–Hellman key exchange', url: 'https://cryptobook.nakov.com/key-exchange/diffie-hellman-key-exchange' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'dh-numbers',
+  step: 5,
+  title: 'Diffie–Hellman with numbers',
+  summary: 'The paint becomes modular powers: with toy numbers p = 23 and g = 5, Ana and Ben both reach the secret 2, and Eve faces a discrete logarithm.',
+  nodes: [
+    { id: 'params', label: 'Public settings', sub: 'p = 23 (prime) · g = 5', kind: 'note', x: 480, y: 70, w: 240 },
+    { id: 'ana', label: 'Ana', sub: 'private a = 6', kind: 'user', icon: 'laptop', x: 130, y: 270, w: 210 },
+    { id: 'ben', label: 'Ben', sub: 'private b = 15', kind: 'user', icon: 'laptop', x: 830, y: 270, w: 210 },
+    { id: 'eve', label: 'Eve', sub: 'knows p and g', kind: 'external', tag: 'attacker', icon: 'mask', x: 480, y: 460, w: 230, appear: 2 },
+  ],
+  edges: [
+    { id: 'p-a', from: 'params', to: 'ana', dashed: true },
+    { id: 'p-b', from: 'params', to: 'ben', dashed: true },
+    { id: 'a-b', from: 'ana', to: 'ben', label: 'A = 8', bend: -40, appear: 2 },
+    { id: 'b-a', from: 'ben', to: 'ana', label: 'B = 19', bend: -40, appear: 2 },
+    { id: 'a-e', from: 'ana', to: 'eve', label: 'overheard', dashed: true, appear: 2 },
+    { id: 'b-e', from: 'ben', to: 'eve', label: 'overheard', dashed: true, appear: 2 },
+  ],
+  steps: [
+    {
+      title: 'Public numbers, private numbers',
+      text: [
+        'Paint becomes arithmetic. Everyone knows a prime <code>p = 23</code> and a base <code>g = 5</code>. These are toy sizes so you can check the math.',
+        'Ana picks a <b>private exponent</b> <code>a = 6</code>; Ben picks <code>b = 15</code>. Neither is ever sent.',
+      ],
+      focus: ['params', 'ana', 'ben', 'p-a', 'p-b'],
+      flows: [{ edge: 'p-a', label: 'p, g', tone: 'info' }, { edge: 'p-b', label: 'p, g', tone: 'info' }],
+      metrics: [{ label: 'p (toy)', value: '23', tone: 'info' }, { label: 'Real p', value: '2048+ bits', tone: 'warn' }],
+    },
+    {
+      title: 'Mix: raise g to your secret',
+      text: [
+        'Ana computes <code>A = g^a mod p</code>: 5<sup>6</sup> = 15,625, and 15,625 mod 23 = 8. Ben gets <code>B = 5^15 mod 23 = 19</code>.',
+        '<b>mod p</b> keeps only the remainder, so the numbers never grow past p and the exponent is hidden.',
+      ],
+      focus: ['ana', 'ben'],
+      states: { ana: 'pulse', ben: 'pulse' },
+      subs: { ana: 'a = 6 · A = 8', ben: 'b = 15 · B = 19' },
+      callout: [{ node: 'ana', text: '5⁶ = 15,625 → mod 23 = 8', below: true }, { node: 'ben', text: '5¹⁵ mod 23 = 19', below: true }],
+    },
+    {
+      title: 'Swap A and B in the open',
+      text: [
+        'Ana sends 8, Ben sends 19. Eve records both. These are the <b>public keys</b> of this exchange.',
+        'Eve now knows p, g, A and B: everything except a and b.',
+      ],
+      focus: ['ana', 'ben', 'eve', 'a-b', 'b-a', 'a-e', 'b-e'],
+      flows: [
+        { edge: 'a-b' },
+        { edge: 'b-a', delay: 0.4 },
+        { edge: 'a-e', label: 'copy', tone: 'bad', delay: 0.9 },
+        { edge: 'b-e', label: 'copy', tone: 'bad', delay: 1.1 },
+      ],
+      subs: { eve: 'knows 23, 5, 8, 19' },
+    },
+    {
+      title: 'Both land on the same number',
+      text: [
+        'Ana computes <code>B^a = 19^6 mod 23 = 2</code>. Ben computes <code>A^b = 8^15 mod 23 = 2</code>.',
+        'Both equal <code>g^(a·b) mod p</code>, just in a different order. 2 is the <b>shared secret</b>; a hash of it becomes the AES key.',
+      ],
+      focus: ['ana', 'ben'],
+      states: { ana: 'good', ben: 'good' },
+      subs: { ana: '19⁶ mod 23 = 2', ben: '8¹⁵ mod 23 = 2' },
+      metrics: [{ label: 'Shared secret', value: '2', tone: 'good' }, { label: 'Sent over the wire', value: 'never', tone: 'good' }],
+      takeaway: '(g^b)^a = (g^a)^b: same secret, computed on each side.',
+    },
+    {
+      title: 'Eve must undo a power',
+      text: [
+        'To get the secret, Eve needs a: the number with <code>5^a mod 23 = 8</code>. Finding it is the <b>discrete logarithm</b> problem.',
+        'With p = 23 she simply tries all 22 exponents. Toy numbers fall instantly.',
+      ],
+      focus: ['eve'],
+      states: { eve: 'warn' },
+      subs: { eve: 'find a: 5^a mod 23 = 8' },
+      callout: { node: 'eve', text: '5, 2, 10, 4, 20, 8 ✓ → a = 6' },
+      metrics: [{ label: 'Tries at p = 23', value: '≤ 22', tone: 'bad' }],
+    },
+    {
+      title: 'Real sizes make it hopeless',
+      text: [
+        'Real Diffie–Hellman uses a <b>2048-bit</b> prime or larger: a 617-digit number. Even the best known algorithms cannot take that logarithm in any useful time.',
+        'Elliptic-curve Diffie–Hellman (X25519) gets the same safety from much smaller keys.',
+      ],
+      focus: ['eve', 'ana', 'ben'],
+      states: { eve: 'bad', ana: 'good', ben: 'good' },
+      subs: { eve: 'p has 617 digits: stuck' },
+      metrics: [{ label: 'p (real)', value: '2048 bits', tone: 'good' }, { label: 'Security', value: '≈ 112 bits', tone: 'good' }],
+      takeaway: 'Diffie–Hellman is safe because exponentiation mod p is easy and its inverse, the discrete log, is not.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Toy run: p = 23, g = 5, Ana\'s a = 2, Ben\'s b = 3. What is A, the value Ana sends?',
+      options: ['10', '2', '25', '8'],
+      answer: 1,
+      why: 'A = g^a mod p = 5² mod 23 = 25 mod 23 = 2. The remainder after dividing by p is what gets sent.',
+    },
+    {
+      q: 'Eve has p, g, A and B. Which problem must she solve to get the shared secret?',
+      options: ['Factor p into primes', 'Find a from g^a mod p = A (discrete logarithm)', 'Reverse a hash function', 'Guess the AES key directly'],
+      answer: 1,
+      why: 'Knowing a (or b) lets her compute the secret. Recovering an exponent from g^a mod p is the discrete log problem, infeasible at 2048 bits.',
+    },
+  ],
+  readMore: [
+    { title: 'Diffie–Hellman key exchange', url: 'https://cryptobook.nakov.com/key-exchange/diffie-hellman-key-exchange' },
+    { title: 'DHKE – examples', url: 'https://cryptobook.nakov.com/key-exchange/dhke-examples' },
+  ],
+});
