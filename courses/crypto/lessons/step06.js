@@ -405,7 +405,7 @@ window.LESSONS.push({
       title: 'The fix: a fresh nonce every message',
       text: [
         'Use a <b>unique nonce</b> per message under one key: a counter saved across restarts, or random. AES-GCM\'s nonce is 96 bits; with random nonces, stop after 2<sup>32</sup> messages per key.',
-        'XChaCha20 has a 192-bit nonce, so random ones are safe.',
+        'XChaCha20, a ChaCha20 variant (step 7), has a 192-bit nonce, so random ones are safe.',
       ],
       focus: ['ks', 'c1', 'c2', 'k-c1', 'k-c2'],
       flows: [{ edge: 'k-c1', label: 'K7', tone: 'good' }, { edge: 'k-c2', label: 'K8', tone: 'good', delay: 0.4 }],
