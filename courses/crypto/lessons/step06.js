@@ -224,7 +224,7 @@ window.LESSONS.push({
   id: 'ctr-mode',
   step: 6,
   title: 'CTR mode: a keystream',
-  summary: 'CTR encrypts a counter to make a keystream and XORs it with the data, so a player can jump to minute 40 of an encrypted film without touching the first 39.',
+  summary: 'CTR encrypts a counter to make a keystream and XORs it with the data, so a player can jump to minute 40 of an encrypted film without touching the first 40 minutes.',
   nodes: [
     { id: 'ctr', label: 'Counter block', sub: 'nonce ‖ 0', kind: 'data', icon: 'tag', x: 140, y: 100, w: 220 },
     { id: 'aes', label: 'AES', sub: 'same key', kind: 'service', icon: 'lock', x: 480, y: 100, w: 170 },
@@ -289,7 +289,7 @@ window.LESSONS.push({
       title: 'Jump straight to minute 40',
       text: [
         'The viewer skips to 40:00. At 15 MB a minute that is byte 600,000,000, so block 37,500,000.',
-        'The player sets the counter to 37,500,000 and decrypts from there. The first 39 minutes are never touched. CTR is <b>seekable</b>.',
+        'The player sets the counter to 37,500,000 and decrypts from there. The first 40 minutes are never touched. CTR is <b>seekable</b>.',
       ],
       focus: ['player', 'ctr', 'aes', 'ks', 'xor', 'pt', 'pl-c', 'c-a', 'a-k', 'k-x', 'p-x'],
       flows: [
