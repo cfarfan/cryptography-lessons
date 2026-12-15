@@ -2,7 +2,7 @@
 Object.assign(FR_I18N.lessons, {
   "ecc-points": {
     "title": "Titik-titik di kurva",
-    "summary": "Private key adalah angka k dan public key adalah titik k·G: mudah dihitung, praktis mustahil dibalik, dan sepuluh kali lebih kecil dari key RSA dengan kekuatan yang sama.",
+    "summary": "Private key adalah angka k dan public key adalah titik k·G: mudah dihitung, praktis mustahil dibalik, dan sekitar 12 kali lebih kecil dari key RSA dengan kekuatan yang sama.",
     "nodes": {
       "k": {
         "label": "Private key k",
@@ -81,7 +81,7 @@ Object.assign(FR_I18N.lessons, {
         "title": "Cepat: double-and-add",
         "text": [
           "Key sungguhan adalah angka 256 bit, sekitar 10⁷⁷. Menambahkan G sebanyak itu tak akan pernah selesai.",
-          "<b>Double-and-add</b> menggandakan G berulang-ulang (2G, 4G, 8G…) dan menjumlahkan yang cocok dengan bit k. Itu sekitar 256 penggandaan: jauh di bawah satu milidetik."
+          "<b>Double-and-add</b> menggandakan G berulang-ulang (2G, 4G, 8G…) dan menjumlahkan yang cocok dengan bit k. Itu sekitar 256 penggandaan plus sekitar 128 penjumlahan (≈ 384 langkah titik): jauh di bawah satu milidetik."
         ],
         "subs": {
           "k": "angka 256 bit",

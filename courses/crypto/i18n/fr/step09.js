@@ -2,7 +2,7 @@
 Object.assign(FR_I18N.lessons, {
   "ecc-points": {
     "title": "Des points sur une courbe",
-    "summary": "Une clé privée est un nombre k et la clé publique est le point k·G : facile à calculer, pratiquement impossible à défaire, et dix fois plus petite qu'une clé RSA de même force.",
+    "summary": "Une clé privée est un nombre k et la clé publique est le point k·G : facile à calculer, pratiquement impossible à défaire, et environ 12 fois plus petite qu'une clé RSA de même force.",
     "nodes": {
       "k": {
         "label": "Clé privée k",
@@ -81,7 +81,7 @@ Object.assign(FR_I18N.lessons, {
         "title": "Rapide : double-and-add",
         "text": [
           "Les vraies clés sont des nombres de 256 bits, environ 10⁷⁷. Ajouter G autant de fois ne finirait jamais.",
-          "Le <b>double-and-add</b> double G encore et encore (2G, 4G, 8G…) et additionne ceux qui correspondent aux bits de k. Cela fait environ 256 doublements : bien moins d'une milliseconde."
+          "Le <b>double-and-add</b> double G encore et encore (2G, 4G, 8G…) et additionne ceux qui correspondent aux bits de k. Cela fait environ 256 doublements plus environ 128 additions (≈ 384 opérations sur les points) : bien moins d'une milliseconde."
         ],
         "subs": {
           "k": "un nombre de 256 bits",

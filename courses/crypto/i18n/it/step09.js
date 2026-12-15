@@ -2,7 +2,7 @@
 Object.assign(FR_I18N.lessons, {
   "ecc-points": {
     "title": "Punti su una curva",
-    "summary": "Una chiave privata è un numero k e la chiave pubblica è il punto k·G: facile da calcolare, in pratica impossibile da annullare, e dieci volte più piccola di una chiave RSA della stessa forza.",
+    "summary": "Una chiave privata è un numero k e la chiave pubblica è il punto k·G: facile da calcolare, in pratica impossibile da annullare, e circa 12 volte più piccola di una chiave RSA della stessa forza.",
     "nodes": {
       "k": {
         "label": "Chiave privata k",
@@ -81,7 +81,7 @@ Object.assign(FR_I18N.lessons, {
         "title": "Veloce: double-and-add",
         "text": [
           "Le chiavi reali sono numeri da 256 bit, circa 10⁷⁷. Sommare G così tante volte non finirebbe mai.",
-          "<b>Double-and-add</b> raddoppia G più e più volte (2G, 4G, 8G…) e somma quelli che corrispondono ai bit di k. Sono circa 256 raddoppi: ben sotto il millisecondo."
+          "<b>Double-and-add</b> raddoppia G più e più volte (2G, 4G, 8G…) e somma quelli che corrispondono ai bit di k. Sono circa 256 raddoppi più circa 128 somme (≈ 384 passi sui punti): ben sotto il millisecondo."
         ],
         "subs": {
           "k": "un numero da 256 bit",

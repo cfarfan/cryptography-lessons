@@ -2,7 +2,7 @@
 Object.assign(FR_I18N.lessons, {
   "ecc-points": {
     "title": "Punkte auf einer Kurve",
-    "summary": "Ein Private Key ist eine Zahl k, und der Public Key ist der Punkt k·G: leicht zu berechnen, praktisch nicht umkehrbar und zehnmal kleiner als ein gleich starker RSA-Schlüssel.",
+    "summary": "Ein Private Key ist eine Zahl k, und der Public Key ist der Punkt k·G: leicht zu berechnen, praktisch nicht umkehrbar und etwa 12-mal kleiner als ein gleich starker RSA-Schlüssel.",
     "nodes": {
       "k": {
         "label": "Private Key k",
@@ -81,7 +81,7 @@ Object.assign(FR_I18N.lessons, {
         "title": "Schnell: Double-and-Add",
         "text": [
           "Echte Schlüssel sind 256-Bit-Zahlen, etwa 10⁷⁷. G so oft zu addieren würde nie fertig.",
-          "<b>Double-and-Add</b> verdoppelt G immer wieder (2G, 4G, 8G…) und addiert die, die zu den Bits von k passen. Das sind etwa 256 Verdopplungen: deutlich unter einer Millisekunde."
+          "<b>Double-and-Add</b> verdoppelt G immer wieder (2G, 4G, 8G…) und addiert die, die zu den Bits von k passen. Das sind etwa 256 Verdopplungen plus etwa 128 Additionen (≈ 384 Punktschritte): deutlich unter einer Millisekunde."
         ],
         "subs": {
           "k": "eine 256-Bit-Zahl",

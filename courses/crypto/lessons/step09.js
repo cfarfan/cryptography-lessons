@@ -3,7 +3,7 @@ window.LESSONS.push({
   id: 'ecc-points',
   step: 9,
   title: 'Points on a curve',
-  summary: 'A private key is a number k and the public key is the point k·G: easy to compute, practically impossible to undo, and ten times smaller than an RSA key of the same strength.',
+  summary: 'A private key is a number k and the public key is the point k·G: easy to compute, practically impossible to undo, and about 12 times smaller than an RSA key of the same strength.',
   nodes: [
     { id: 'k', label: 'Private key k', sub: 'toy: k = 7', kind: 'data', tag: 'secret', icon: 'key', x: 140, y: 140, w: 200 },
     { id: 'g', label: 'Base point G', sub: 'toy: (15, 13)', kind: 'data', tag: 'public', icon: 'target', x: 140, y: 400, w: 200 },
@@ -46,7 +46,7 @@ window.LESSONS.push({
       title: 'Fast: double-and-add',
       text: [
         'Real keys are 256-bit numbers, about 10⁷⁷. Adding G that many times would never finish.',
-        '<b>Double-and-add</b> doubles G again and again (2G, 4G, 8G…) and adds the ones matching the bits of k. That is about 256 doublings: well under a millisecond.',
+        '<b>Double-and-add</b> doubles G again and again (2G, 4G, 8G…) and adds the ones matching the bits of k. That is about 256 doublings plus about 128 additions (≈ 384 point steps): well under a millisecond.',
       ],
       focus: ['k', 'mul', 'pub', 'k-m', 'm-p'],
       flows: [{ edge: 'k-m', label: '256-bit k' }, { edge: 'm-p', label: 'P', tone: 'good', delay: 0.8 }],

@@ -2,7 +2,7 @@
 Object.assign(FR_I18N.lessons, {
   "ecc-points": {
     "title": "Các điểm trên đường cong",
-    "summary": "Private key là một số k và public key là điểm k·G: dễ tính, gần như không thể đảo ngược, và nhỏ hơn mười lần so với key RSA cùng độ mạnh.",
+    "summary": "Private key là một số k và public key là điểm k·G: dễ tính, gần như không thể đảo ngược, và nhỏ hơn khoảng 12 lần so với key RSA cùng độ mạnh.",
     "nodes": {
       "k": {
         "label": "Private key k",
@@ -81,7 +81,7 @@ Object.assign(FR_I18N.lessons, {
         "title": "Nhanh: double-and-add",
         "text": [
           "Key thật là số 256 bit, khoảng 10⁷⁷. Cộng G ngần ấy lần thì không bao giờ xong.",
-          "<b>Double-and-add</b> nhân đôi G liên tục (2G, 4G, 8G…) và cộng những cái ứng với các bit của k. Khoảng 256 lần nhân đôi: chưa tới một mili giây."
+          "<b>Double-and-add</b> nhân đôi G liên tục (2G, 4G, 8G…) và cộng những cái ứng với các bit của k. Khoảng 256 lần nhân đôi cộng khoảng 128 lần cộng (≈ 384 bước trên điểm): chưa tới một mili giây."
         ],
         "subs": {
           "k": "một số 256 bit",

@@ -2,7 +2,7 @@
 Object.assign(FR_I18N.lessons, {
   "ecc-points": {
     "title": "Punkty na krzywej",
-    "summary": "Klucz prywatny to liczba k, a klucz publiczny to punkt k·G: łatwo policzyć, praktycznie nie da się cofnąć, a klucz jest dziesięć razy mniejszy niż klucz RSA o tej samej sile.",
+    "summary": "Klucz prywatny to liczba k, a klucz publiczny to punkt k·G: łatwo policzyć, praktycznie nie da się cofnąć, a klucz jest około 12 razy mniejszy niż klucz RSA o tej samej sile.",
     "nodes": {
       "k": {
         "label": "Klucz prywatny k",
@@ -81,7 +81,7 @@ Object.assign(FR_I18N.lessons, {
         "title": "Szybko: double-and-add",
         "text": [
           "Prawdziwe klucze to liczby 256-bitowe, około 10⁷⁷. Dodawanie G tyle razy nigdy by się nie skończyło.",
-          "<b>Double-and-add</b> podwaja G raz za razem (2G, 4G, 8G…) i dodaje te, które pasują do bitów k. To około 256 podwojeń: dużo poniżej milisekundy."
+          "<b>Double-and-add</b> podwaja G raz za razem (2G, 4G, 8G…) i dodaje te, które pasują do bitów k. To około 256 podwojeń plus około 128 dodawań (≈ 384 kroki na punktach): dużo poniżej milisekundy."
         ],
         "subs": {
           "k": "liczba 256-bitowa",

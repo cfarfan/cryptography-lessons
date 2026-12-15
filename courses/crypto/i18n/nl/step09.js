@@ -2,7 +2,7 @@
 Object.assign(FR_I18N.lessons, {
   "ecc-points": {
     "title": "Punten op een curve",
-    "summary": "Een privésleutel is een getal k en de publieke sleutel is het punt k·G: makkelijk te berekenen, in de praktijk onmogelijk terug te draaien, en tien keer kleiner dan een even sterke RSA-sleutel.",
+    "summary": "Een privésleutel is een getal k en de publieke sleutel is het punt k·G: makkelijk te berekenen, in de praktijk onmogelijk terug te draaien, en ongeveer 12 keer kleiner dan een even sterke RSA-sleutel.",
     "nodes": {
       "k": {
         "label": "Privésleutel k",
@@ -81,7 +81,7 @@ Object.assign(FR_I18N.lessons, {
         "title": "Snel: double-and-add",
         "text": [
           "Echte sleutels zijn getallen van 256 bits, ongeveer 10⁷⁷. G zo vaak optellen zou nooit klaar zijn.",
-          "<b>Double-and-add</b> verdubbelt G steeds opnieuw (2G, 4G, 8G…) en telt de punten op die bij de bits van k passen. Dat zijn ongeveer 256 verdubbelingen: ruim onder een milliseconde."
+          "<b>Double-and-add</b> verdubbelt G steeds opnieuw (2G, 4G, 8G…) en telt de punten op die bij de bits van k passen. Dat zijn ongeveer 256 verdubbelingen plus ongeveer 128 optellingen (≈ 384 puntstappen): ruim onder een milliseconde."
         ],
         "subs": {
           "k": "een getal van 256 bits",

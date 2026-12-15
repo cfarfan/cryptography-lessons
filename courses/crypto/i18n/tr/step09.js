@@ -2,7 +2,7 @@
 Object.assign(FR_I18N.lessons, {
   "ecc-points": {
     "title": "Bir eğri üzerindeki noktalar",
-    "summary": "Özel anahtar bir k sayısıdır ve açık anahtar k·G noktasıdır: hesaplaması kolay, geri alması pratikte imkânsız ve aynı güçteki bir RSA anahtarından on kat küçük.",
+    "summary": "Özel anahtar bir k sayısıdır ve açık anahtar k·G noktasıdır: hesaplaması kolay, geri alması pratikte imkânsız ve aynı güçteki bir RSA anahtarından yaklaşık 12 kat küçük.",
     "nodes": {
       "k": {
         "label": "Özel anahtar k",
@@ -81,7 +81,7 @@ Object.assign(FR_I18N.lessons, {
         "title": "Hızlı: double-and-add",
         "text": [
           "Gerçek anahtarlar 256 bitlik sayılardır, yaklaşık 10⁷⁷. G'yi bu kadar kez eklemek asla bitmezdi.",
-          "<b>Double-and-add</b> G'yi tekrar tekrar ikiye katlar (2G, 4G, 8G…) ve k'nin bitlerine karşılık gelenleri toplar. Bu yaklaşık 256 ikiye katlama eder: bir milisaniyenin epey altında."
+          "<b>Double-and-add</b> G'yi tekrar tekrar ikiye katlar (2G, 4G, 8G…) ve k'nin bitlerine karşılık gelenleri toplar. Bu yaklaşık 256 ikiye katlama artı yaklaşık 128 toplama eder (≈ 384 nokta adımı): bir milisaniyenin epey altında."
         ],
         "subs": {
           "k": "256 bitlik bir sayı",
