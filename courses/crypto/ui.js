@@ -72,3 +72,15 @@ FR_I18N.courseUi["it"] = {   // Italiano
   "land.steps.lede": "Vai in ordine, o salta allo strumento che stai per usare. Ogni lezione richiede circa quattro minuti.",
   "land.credit": "Argomenti e letture adattati da {roadmap} di Svetlin Nakov (licenza MIT), riorganizzati e riscritti. Lezioni e diagrammi sono originali.",
 };
+
+FR_I18N.courseUi["fr"] = {   // Français
+  "site.title": "{site} · La cryptographie en leçons animées",
+  "brand.sub": "La cryptographie, animée",
+  "roadmap.name": "Practical Cryptography for Developers",
+  "land.kicker": "Cryptographie · {n} leçons animées",
+  "land.title": "Voyez la clé bouger, puis voyez comment ça casse",
+  "land.lede": "Hashes, MAC, stockage des mots de passe, échange de clés, chiffrements, RSA, courbes elliptiques, signatures, TLS et post-quantique : ce que chaque outil promet, et les façons classiques dont il échoue. {steps} étapes, {n} schémas qui bougent, et un petit quiz après chaque leçon.",
+  "land.steps.title": "{n} étapes, d'une empreinte jusqu'au post-quantique",
+  "land.steps.lede": "Suivez l'ordre, ou sautez directement à l'outil que vous allez utiliser. Chaque leçon prend environ quatre minutes.",
+  "land.credit": "Sujets et listes de lecture adaptés de {roadmap} par Svetlin Nakov (licence MIT), regroupés et réécrits. Les leçons et les schémas sont originaux.",
+};
