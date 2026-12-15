@@ -11,7 +11,7 @@ is the one behind [fde-roadmap-lessons](https://github.com/cfarfan/fde-roadmap-l
 
 | Course | Folder | Based on |
 |---|---|---|
-| Cryptography | `courses/crypto/` | chapters of [Practical Cryptography for Developers](https://github.com/nakov/Practical-Cryptography-for-Developers-Book) (MIT), regrouped into 13 steps |
+| Cryptography | `courses/crypto/` | chapters of [Practical Cryptography for Developers](https://github.com/nakov/Practical-Cryptography-for-Developers-Book) (MIT), regrouped into 14 steps |
 
 ## Run it
 
@@ -66,6 +66,6 @@ node scripts/shots.mjs /tmp/shots hash-fingerprint --course=crypto   # every ste
 The step topics and reading lists are adapted from
 [Practical Cryptography for Developers](https://github.com/nakov/Practical-Cryptography-for-Developers-Book)
 by Svetlin Nakov (https://cryptobook.nakov.com), MIT License, Copyright (c) 2018 Svetlin Nakov. Changed: the chapters
-were regrouped into 13 steps, the step titles and intros were rewritten, and a few topics the book does not cover were
+were regrouped into 14 steps, the step titles and intros were rewritten, and a few topics the book does not cover were
 added. The lesson text and diagrams in `courses/crypto/lessons/` are original to this repository. This site is not
 affiliated with or endorsed by the book's author. See [NOTICE](NOTICE) for the full license text.
