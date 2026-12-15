@@ -204,3 +204,111 @@ window.LESSONS.push({
     { title: 'ECDH key exchange', url: 'https://cryptobook.nakov.com/asymmetric-key-ciphers/ecdh-key-exchange' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'ecies',
+  step: 9,
+  title: 'ECIES: encrypt to a public key',
+  summary: 'You encrypt a 2 MB file to a colleague who is offline: a one-time key pair, ECDH with their public key, a KDF and AES-GCM.',
+  nodes: [
+    { id: 'bpub', label: 'Colleague\'s key', sub: 'public B · 32 B', kind: 'data', tag: 'public', icon: 'key', x: 130, y: 110, w: 200 },
+    { id: 'eph', label: 'One-time pair', sub: 'secret e · E = e·G', kind: 'service', tag: 'ephemeral', icon: 'dice', x: 130, y: 290, w: 200, appear: 1 },
+    { id: 'file', label: 'Your file', sub: 'report.pdf · 2 MB', kind: 'data', icon: 'file', x: 130, y: 450, w: 200 },
+    { id: 'ecdh', label: 'ECDH + KDF', sub: 'e·B → HKDF', kind: 'service', icon: 'merge', x: 450, y: 180, w: 200, appear: 2 },
+    { id: 'aes', label: 'AES-256-GCM', sub: 'encrypt + tag', kind: 'service', tag: 'cipher', icon: 'lock', x: 450, y: 450, w: 200, appear: 3 },
+    { id: 'pkg', label: 'What you send', sub: 'E + ciphertext + tag', kind: 'data', icon: 'box', x: 790, y: 310, w: 230, appear: 4 },
+    { id: 'bob', label: 'Colleague', sub: 'secret b', kind: 'user', icon: 'user', x: 790, y: 100, w: 200, appear: 5 },
+  ],
+  edges: [
+    { id: 'b-x', from: 'bpub', to: 'ecdh', label: 'B', appear: 2 },
+    { id: 'e-x', from: 'eph', to: 'ecdh', label: 'e', appear: 2 },
+    { id: 'x-a', from: 'ecdh', to: 'aes', label: 'AES key', appear: 3 },
+    { id: 'f-a', from: 'file', to: 'aes', label: 'plaintext', appear: 3 },
+    { id: 'e-p', from: 'eph', to: 'pkg', label: 'E', appear: 4 },
+    { id: 'a-p', from: 'aes', to: 'pkg', label: 'sealed', appear: 4 },
+    { id: 'p-b', from: 'pkg', to: 'bob', label: 'send', appear: 5 },
+  ],
+  steps: [
+    {
+      title: 'Encrypt for someone who is offline',
+      text: [
+        'You must send a 2 MB report to a colleague who is asleep. All you have is their public key B.',
+        'There is no "encrypt with a curve key" operation, so you use <b>hybrid encryption</b>: the curve agrees on a key, AES encrypts the data.',
+      ],
+      focus: ['bpub', 'file'],
+      states: { bpub: 'pulse' },
+      metrics: [{ label: 'File', value: '2 MB', tone: 'info' }, { label: 'Their key', value: '32 B', tone: 'info' }],
+    },
+    {
+      title: 'Make a one-time key pair',
+      text: [
+        'You generate a fresh random secret e and its point E = e·G.',
+        'This <b>ephemeral key</b> pair exists for this one file only; the colleague needs no reply and no online step.',
+      ],
+      focus: ['eph'],
+      states: { eph: 'pulse' },
+    },
+    {
+      title: 'ECDH with their public key',
+      text: [
+        'Multiply their public point by your one-time secret: e·B. That is plain ECDH, just with one side offline.',
+        'HKDF turns the shared point into a 256-bit <b>AES key</b>.',
+      ],
+      focus: ['bpub', 'eph', 'ecdh', 'b-x', 'e-x'],
+      flows: [{ edge: 'b-x', label: 'B' }, { edge: 'e-x', label: 'e', delay: 0.3 }],
+      states: { ecdh: 'good' },
+    },
+    {
+      title: 'AES-GCM encrypts the file',
+      text: [
+        'AES-256-GCM encrypts the 2 MB file with that key and adds a 16-byte <b>authentication tag</b> that breaks if any byte is changed.',
+        'The ciphertext is the same size as the file.',
+      ],
+      focus: ['ecdh', 'file', 'aes', 'x-a', 'f-a'],
+      flows: [{ edge: 'x-a', label: 'key', tone: 'good' }, { edge: 'f-a', label: '2 MB', delay: 0.3 }],
+      states: { aes: 'good' },
+      metrics: [{ label: 'Ciphertext', value: '2 MB', tone: 'info' }, { label: 'Tag', value: '16 B', tone: 'info' }],
+    },
+    {
+      title: 'Send E with the ciphertext, delete e',
+      text: [
+        'You send the one-time public point E, the ciphertext and the tag, then delete e.',
+        'The extra cost is tiny: 32 + 16 = 48 bytes. E is public, so it can travel in the clear as the <b>header</b>.',
+      ],
+      focus: ['eph', 'aes', 'pkg', 'e-p', 'a-p'],
+      flows: [{ edge: 'e-p', label: 'E' }, { edge: 'a-p', label: 'ct + tag', delay: 0.3 }],
+      subs: { eph: 'e deleted · E sent' },
+      metrics: [{ label: 'Overhead', value: '48 B', tone: 'good' }],
+    },
+    {
+      title: 'The colleague rebuilds the same key',
+      text: [
+        'The colleague computes b·E. Since b·(e·G) = e·(b·G), it is the same point, so HKDF gives the same AES key.',
+        'GCM checks the tag first; a single flipped byte makes <b>decryption</b> refuse.',
+      ],
+      focus: ['pkg', 'bob', 'p-b'],
+      flows: [{ edge: 'p-b', label: 'package', tone: 'good' }],
+      states: { bob: 'good' },
+      subs: { bob: 'b·E → same key' },
+      takeaway: 'ECIES = one-time ECDH + KDF + AES-GCM. Only the holder of b can open it.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'In ECIES, which of these does the sender need to have beforehand?',
+      options: ['The recipient\'s private key', 'Only the recipient\'s public key', 'A password shared with the recipient', 'A live connection to the recipient'],
+      answer: 1,
+      why: 'The sender makes its own one-time key pair and does ECDH against the recipient\'s public key. Nothing secret is shared in advance.',
+    },
+    {
+      q: 'A tool encrypts 1,000 files to the same colleague but reuses one ephemeral secret e for all of them. What goes wrong?',
+      options: ['Nothing, e is never sent', 'Every file gets the same AES key, so one leaked key opens all of them', 'The files get bigger'],
+      answer: 1,
+      why: 'Same e and same B give the same shared point and the same AES key (and risk GCM nonce reuse). The pair must be fresh per message.',
+    },
+  ],
+  readMore: [
+    { title: 'ECIES hybrid encryption scheme', url: 'https://cryptobook.nakov.com/asymmetric-key-ciphers/ecies-public-key-encryption' },
+    { title: 'ECC encryption / decryption', url: 'https://cryptobook.nakov.com/asymmetric-key-ciphers/ecc-encryption-decryption' },
+  ],
+});
