@@ -114,6 +114,8 @@ window.LESSONS.push({
   edges: [
     { id: 'a-b', from: 'alice', to: 'bob', label: 'A = a·G', bend: -60 },
     { id: 'b-a', from: 'bob', to: 'alice', label: 'B = b·G', bend: -60 },
+    { id: 'a-e', from: 'alice', to: 'eve', label: 'copy', dashed: true, appear: 3 },
+    { id: 'b-e', from: 'bob', to: 'eve', label: 'copy', dashed: true, appear: 3 },
     { id: 'a-sa', from: 'alice', to: 'sa', appear: 2 },
     { id: 'b-sb', from: 'bob', to: 'sb', appear: 2 },
     { id: 'sa-k', from: 'sa', to: 'keys', appear: 4 },
@@ -157,10 +159,10 @@ window.LESSONS.push({
         'Eve copied G, A and B. To get a·b·G she needs a or b, which means solving the curve\'s discrete log.',
         'Adding A and B gives (a + b)·G, which is useless. That gap is the <b>Diffie–Hellman problem</b>.',
       ],
-      focus: ['eve', 'a-b', 'b-a', 'sa', 'sb'],
-      flows: [{ edge: 'a-b', label: 'A', tone: 'warn' }, { edge: 'b-a', label: 'B', tone: 'warn', delay: 0.6 }],
+      focus: ['eve', 'a-e', 'b-e', 'sa', 'sb'],
+      flows: [{ edge: 'a-e', label: 'A', tone: 'bad' }, { edge: 'b-e', label: 'B', tone: 'bad', delay: 0.6 }],
       states: { eve: 'bad', sa: 'good', sb: 'good' },
-      callout: { node: 'eve', text: 'A + B = 8G, not 15G. No a, no b.', below: true },
+      callout: { node: 'eve', text: 'A + B = 8G, not 15G. No a, no b.' },
     },
     {
       title: 'Feed the secret through a KDF',
