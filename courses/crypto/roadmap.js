@@ -426,7 +426,10 @@ window.ROADMAP = {
    "phase": "Protocols",
    "intro": [
     "Signing in, granting access and protecting a film all reuse the same tools: signatures, random challenges, hashes and AES.",
-    "• A passkey signs a fresh challenge with a per-site key, so there is no password to phish or leak."
+    "• A passkey signs a fresh challenge with a per-site key, so there is no password to phish or leak.",
+    "• OAuth gives an app a limited, short-lived access token instead of your password; PKCE ties the one-time code to the app that asked for it.",
+    "• OpenID Connect adds an ID token: a signed JWT that says who you are, which the app must verify before trusting it.",
+    "• Video DRM encrypts a film once with AES and hands each player the content key in a license wrapped for its device."
    ],
    "links": [
     {
@@ -437,6 +440,41 @@ window.ROADMAP = {
     {
      "title": "W3C Web Authentication (WebAuthn) Level 3",
      "url": "https://www.w3.org/TR/webauthn-3/",
+     "video": false
+    },
+    {
+     "title": "RFC 6749: The OAuth 2.0 Authorization Framework",
+     "url": "https://www.rfc-editor.org/rfc/rfc6749",
+     "video": false
+    },
+    {
+     "title": "RFC 7636: Proof Key for Code Exchange (PKCE)",
+     "url": "https://www.rfc-editor.org/rfc/rfc7636",
+     "video": false
+    },
+    {
+     "title": "RFC 9700: OAuth 2.0 Security Best Current Practice",
+     "url": "https://www.rfc-editor.org/rfc/rfc9700",
+     "video": false
+    },
+    {
+     "title": "OpenID Connect Core 1.0",
+     "url": "https://openid.net/specs/openid-connect-core-1_0.html",
+     "video": false
+    },
+    {
+     "title": "RFC 7519: JSON Web Token (JWT)",
+     "url": "https://www.rfc-editor.org/rfc/rfc7519",
+     "video": false
+    },
+    {
+     "title": "W3C Encrypted Media Extensions",
+     "url": "https://www.w3.org/TR/encrypted-media-2/",
+     "video": false
+    },
+    {
+     "title": "Widevine – Google for Developers",
+     "url": "https://developers.google.com/widevine",
      "video": false
     }
    ]
