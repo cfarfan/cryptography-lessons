@@ -6,7 +6,7 @@ window.LESSONS.push({
   summary: 'Ana and Ben agree on a secret color over café Wi-Fi while Eve sees every can of paint they send: mixing is easy, unmixing is not.',
   nodes: [
     { id: 'ana', label: 'Ana', sub: 'laptop at the café', kind: 'user', icon: 'laptop', x: 110, y: 290, w: 180 },
-    { id: 'wifi', label: 'Café Wi-Fi', sub: 'everyone can listen', kind: 'external', icon: 'network', x: 480, y: 290, w: 180 },
+    { id: 'wifi', label: 'Café Wi-Fi', sub: 'everyone can listen', kind: 'external', tag: 'network', icon: 'network', x: 480, y: 290, w: 180 },
     { id: 'ben', label: 'Ben', sub: 'laptop at the café', kind: 'user', icon: 'laptop', x: 850, y: 290, w: 180 },
     { id: 'base', label: 'Public base', sub: 'yellow · known to all', kind: 'data', icon: 'layers', x: 480, y: 470, w: 200, appear: 1 },
     { id: 'eve', label: 'Eve', sub: 'copies every mix', kind: 'external', tag: 'attacker', icon: 'mask', x: 480, y: 90, w: 180, appear: 3 },
