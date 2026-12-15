@@ -108,3 +108,15 @@ FR_I18N.courseUi["tr"] = {   // Türkçe
   "land.steps.lede": "Sırayla ilerle ya da birazdan kullanacağın araca atla. Her ders yaklaşık dört dakika sürer.",
   "land.credit": "Konular ve okuma listeleri Svetlin Nakov'un {roadmap} kaynağından (MIT Lisansı) uyarlandı, yeniden gruplandı ve yeniden yazıldı. Dersler ve diyagramlar özgündür.",
 };
+
+FR_I18N.courseUi["id"] = {   // Bahasa Indonesia
+  "site.title": "{site} · Kriptografi dalam Pelajaran Animasi",
+  "brand.sub": "Kriptografi, beranimasi",
+  "roadmap.name": "Practical Cryptography for Developers",
+  "land.kicker": "Kriptografi · {n} pelajaran animasi",
+  "land.title": "Lihat key bergerak, lalu lihat cara ia jebol",
+  "land.lede": "Hash, MAC, penyimpanan password, key exchange, cipher, RSA, kurva eliptik, signature, TLS, dan post-quantum: janji tiap alat dan cara klasik ia gagal. {steps} langkah, {n} diagram yang bergerak, dan kuis singkat setelah setiap pelajaran.",
+  "land.steps.title": "{n} langkah, dari sidik jari ke post-quantum",
+  "land.steps.lede": "Ikuti berurutan, atau langsung lompat ke alat yang akan kamu pakai. Tiap pelajaran makan waktu sekitar empat menit.",
+  "land.credit": "Topik dan daftar bacaan diadaptasi dari {roadmap} karya Svetlin Nakov (Lisensi MIT), dikelompokkan ulang dan ditulis ulang. Pelajaran dan diagramnya orisinal.",
+};
