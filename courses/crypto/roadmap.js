@@ -389,7 +389,8 @@ window.ROADMAP = {
    "intro": [
     "Real systems combine the pieces: certificates bind names to keys, TLS stitches key exchange, signatures and AEAD into one handshake, and one-time codes reuse HMAC.",
     "• A browser trusts a site through a chain of signed certificates.",
-    "• TLS 1.3 sets up an encrypted connection in one round trip."
+    "• TLS 1.3 sets up an encrypted connection in one round trip.",
+    "• A passkey signs a fresh challenge with a per-site key, so there is no password to phish or leak."
    ],
    "links": [
     {
@@ -415,6 +416,16 @@ window.ROADMAP = {
     {
      "title": "RFC 8446: TLS 1.3",
      "url": "https://www.rfc-editor.org/rfc/rfc8446",
+     "video": false
+    },
+    {
+     "title": "Passkeys – developer guide (passkeys.dev)",
+     "url": "https://passkeys.dev/docs/intro/what-are-passkeys/",
+     "video": false
+    },
+    {
+     "title": "W3C Web Authentication (WebAuthn) Level 3",
+     "url": "https://www.w3.org/TR/webauthn-3/",
      "video": false
     }
    ]
