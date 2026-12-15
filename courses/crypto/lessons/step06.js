@@ -323,3 +323,114 @@ window.LESSONS.push({
     { title: 'Cipher block modes', url: 'https://cryptobook.nakov.com/symmetric-key-ciphers/cipher-block-modes' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'nonce-reuse',
+  step: 6,
+  title: 'Never reuse a nonce',
+  summary: 'A chat app sends two messages with the same key and nonce; XORing the ciphertexts cancels the keystream, and one guessed message reveals the other.',
+  nodes: [
+    { id: 'p1', label: 'Message 1', sub: '"Hello, Ben!"', kind: 'data', icon: 'mail', x: 120, y: 90, w: 190 },
+    { id: 'ks', label: 'Keystream K', sub: 'AES-CTR(key, nonce 7)', kind: 'data', icon: 'wave', x: 480, y: 90, w: 230 },
+    { id: 'p2', label: 'Message 2', sub: '"PIN is 4417"', kind: 'data', icon: 'mail', x: 840, y: 90, w: 190, appear: 1 },
+    { id: 'c1', label: 'Ciphertext 1', sub: 'C1 = P1 ⊕ K', kind: 'data', icon: 'lock', x: 120, y: 290, w: 190 },
+    { id: 'eve', label: 'Eve', sub: 'records traffic', kind: 'external', tag: 'attacker', icon: 'mask', x: 480, y: 290, w: 200, appear: 2 },
+    { id: 'c2', label: 'Ciphertext 2', sub: 'C2 = P2 ⊕ K', kind: 'data', icon: 'lock', x: 840, y: 290, w: 190, appear: 1 },
+    { id: 'res', label: 'C1 ⊕ C2', sub: '= P1 ⊕ P2 (K cancels)', kind: 'data', icon: 'merge', x: 480, y: 460, w: 250, appear: 3 },
+  ],
+  edges: [
+    { id: 'p1-c1', from: 'p1', to: 'c1', label: '⊕ K' },
+    { id: 'k-c1', from: 'ks', to: 'c1', dashed: true },
+    { id: 'p2-c2', from: 'p2', to: 'c2', label: '⊕ K', appear: 1 },
+    { id: 'k-c2', from: 'ks', to: 'c2', dashed: true, appear: 1 },
+    { id: 'c1-e', from: 'c1', to: 'eve', appear: 2 },
+    { id: 'c2-e', from: 'c2', to: 'eve', appear: 2 },
+    { id: 'e-r', from: 'eve', to: 'res', appear: 3 },
+  ],
+  steps: [
+    {
+      title: 'Message 1 goes out',
+      text: [
+        'A chat app encrypts with AES-CTR. Message 1, "Hello, Ben!", is XORed with the keystream K made from the key and <b>nonce</b> 7.',
+        'A nonce is a "number used once". Here a bug resets it to 7 after every app restart.',
+      ],
+      focus: ['p1', 'ks', 'c1', 'p1-c1', 'k-c1'],
+      flows: [{ edge: 'k-c1', label: 'K', tone: 'info' }, { edge: 'p1-c1', label: 'P1', delay: 0.3 }],
+      metrics: [{ label: 'Nonce', value: '7', tone: 'info' }],
+    },
+    {
+      title: 'The app restarts; same nonce again',
+      text: [
+        'Message 2, "PIN is 4417", is encrypted with the same key and nonce 7. Same inputs to AES, so the <b>same keystream</b> K.',
+        'Each ciphertext alone is still unreadable.',
+      ],
+      focus: ['p2', 'ks', 'c2', 'p2-c2', 'k-c2'],
+      flows: [{ edge: 'k-c2', label: 'same K', tone: 'warn' }, { edge: 'p2-c2', label: 'P2', delay: 0.3 }],
+      states: { ks: 'warn' },
+      metrics: [{ label: 'Nonce', value: '7 (again)', tone: 'bad' }],
+    },
+    {
+      title: 'Eve records both ciphertexts',
+      text: [
+        'Eve sits on the network and saves C1 and C2. She has no key, and each one looks like random bytes.',
+        'But she notices the same nonce in both packet headers: a <b>nonce reuse</b>.',
+      ],
+      focus: ['c1', 'c2', 'eve', 'c1-e', 'c2-e'],
+      flows: [{ edge: 'c1-e', label: 'C1', tone: 'bad' }, { edge: 'c2-e', label: 'C2', tone: 'bad', delay: 0.4 }],
+      subs: { eve: 'has C1, C2, nonce 7 twice' },
+    },
+    {
+      title: 'XOR the two, and the key vanishes',
+      text: [
+        'Eve XORs C1 with C2. Since K ⊕ K = 0, the keystream cancels out completely.',
+        'What is left is <b>P1 ⊕ P2</b>: the two plaintexts mixed together, with no key involved at all.',
+      ],
+      focus: ['eve', 'res', 'e-r'],
+      flows: [{ edge: 'e-r', label: 'C1 ⊕ C2', tone: 'bad' }],
+      callout: { node: 'res', text: '(P1⊕K) ⊕ (P2⊕K) = P1 ⊕ P2', below: true },
+      takeaway: 'Reusing a keystream removes the encryption between the two messages.',
+    },
+    {
+      title: 'One guess unlocks the other',
+      text: [
+        'Message 1 is the app\'s standard greeting, so Eve guesses "Hello, Ben!". XOR that into P1 ⊕ P2 and out comes P2: "PIN is 4417".',
+        'This is a <b>known-plaintext</b> attack; even partial guesses reveal matching parts.',
+      ],
+      focus: ['res', 'p1', 'p2', 'eve'],
+      states: { p2: 'bad', res: 'bad' },
+      subs: { res: '⊕ "Hello, Ben!" = "PIN is 4417"' },
+      metrics: [{ label: 'Key recovered', value: 'no', tone: 'info' }, { label: 'Message 2 read', value: 'yes', tone: 'bad' }],
+    },
+    {
+      title: 'The fix: a fresh nonce every message',
+      text: [
+        'Use a <b>unique nonce</b> per message under one key: a counter saved across restarts, or random. AES-GCM\'s nonce is 96 bits; with random nonces, stop after 2<sup>32</sup> messages per key.',
+        'XChaCha20 has a 192-bit nonce, so random ones are safe.',
+      ],
+      focus: ['ks', 'c1', 'c2', 'k-c1', 'k-c2'],
+      flows: [{ edge: 'k-c1', label: 'K7', tone: 'good' }, { edge: 'k-c2', label: 'K8', tone: 'good', delay: 0.4 }],
+      states: { ks: 'good' },
+      subs: { ks: 'nonce 7, then 8, 9, …', c1: 'C1 = P1 ⊕ K7', c2: 'C2 = P2 ⊕ K8' },
+      metrics: [{ label: 'GCM nonce', value: '96 bits', tone: 'info' }, { label: 'Random-nonce limit', value: '2³² msgs/key', tone: 'warn' }],
+      takeaway: 'Same key + same nonce = same keystream. Never let the pair repeat.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Two files were encrypted with AES-CTR under the same key and nonce. You know file A. What can you learn about file B?',
+      options: ['Nothing without the key', 'Only its length', 'All of B, wherever A covers it', 'The key itself'],
+      answer: 2,
+      why: 'C_A ⊕ C_B = A ⊕ B. XOR in the known A and you get B for every byte where A exists. The key stays hidden, but it is no longer needed.',
+    },
+    {
+      q: 'Which nonce scheme is safe for AES-GCM under one key?',
+      options: ['A counter stored on disk so it survives restarts', 'The current time in seconds', 'Always 0, since the key is secret', 'The message length'],
+      answer: 0,
+      why: 'The nonce only has to be unique per key. A persistent counter guarantees that; timestamps repeat within a second and constants repeat every time.',
+    },
+  ],
+  readMore: [
+    { title: 'Cipher block modes', url: 'https://cryptobook.nakov.com/symmetric-key-ciphers/cipher-block-modes' },
+    { title: 'Popular symmetric algorithms', url: 'https://cryptobook.nakov.com/symmetric-key-ciphers/popular-symmetric-algorithms' },
+  ],
+});
