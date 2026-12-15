@@ -81,10 +81,10 @@ window.LESSONS.push({
   ],
   quiz: [
     {
-      q: 'Which key does a laptop need to verify a signed update?',
-      options: ['The vendor\'s private key', 'The vendor\'s public key', 'A key shared with the mirror', 'No key, just the SHA-256 hash'],
+      q: 'An attacker on the mirror swaps both the update and its signature, signing the fake with her own private key. What does the laptop do?',
+      options: ['Installs it: the file and its signature match', 'Rejects it: the signature does not verify with the vendor\'s public key built into the laptop', 'Installs it if the SHA-256 hash in the download matches', 'Asks the mirror which key signed it'],
       answer: 1,
-      why: 'Verification uses only the public key, so it can be built into every device. The private key never leaves the vendor.',
+      why: 'A signature only counts if it verifies with a key you already trust. The laptop checks against the vendor\'s public key, not any key that arrives with the download.',
     },
     {
       q: 'A mirror publishes the vendor\'s update with a matching SHA-256 hash next to it, but no signature. Why is that weaker?',
