@@ -167,7 +167,7 @@ window.LESSONS.push({
       title: 'SHA-1: 160 bits, SHAttered',
       text: [
         'SHA-1 has 160-bit digests: a 2⁸⁰ bound. In 2017 the <b>SHAttered</b> attack built two different PDFs with the same SHA-1.',
-        'It cost about 2⁶³ SHA-1 computations, huge but affordable for Google-scale hardware. Browsers had already stopped trusting SHA-1 certificates.',
+        'It cost about 2⁶³ SHA-1 computations, huge but affordable for Google-scale hardware. Browsers were already phasing out SHA-1 certificates.',
       ],
       focus: ['atk', 'real', 'a-r'],
       flows: [{ edge: 'a-r', label: '≈ 2⁶³ work', tone: 'bad' }],
