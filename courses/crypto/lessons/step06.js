@@ -219,3 +219,107 @@ window.LESSONS.push({
     ],
   });
 })();
+
+window.LESSONS.push({
+  id: 'ctr-mode',
+  step: 6,
+  title: 'CTR mode: a keystream',
+  summary: 'CTR encrypts a counter to make a keystream and XORs it with the data, so a player can jump to minute 40 of an encrypted film without touching the first 39.',
+  nodes: [
+    { id: 'ctr', label: 'Counter block', sub: 'nonce ‖ 0', kind: 'data', icon: 'tag', x: 140, y: 100, w: 220 },
+    { id: 'aes', label: 'AES', sub: 'same key', kind: 'service', icon: 'lock', x: 480, y: 100, w: 170 },
+    { id: 'ks', label: 'Keystream', sub: 'block 0 · 16 bytes', kind: 'data', icon: 'wave', x: 820, y: 100, w: 210, appear: 1 },
+    { id: 'pt', label: 'Film data', sub: 'plaintext block 0', kind: 'data', icon: 'file', x: 480, y: 290, w: 210, appear: 2 },
+    { id: 'xor', label: 'XOR', sub: 'bit by bit', kind: 'service', icon: 'merge', x: 820, y: 290, w: 170, appear: 2 },
+    { id: 'ct', label: 'Ciphertext', sub: 'block 0', kind: 'data', icon: 'lock', x: 820, y: 460, w: 210, appear: 2 },
+    { id: 'player', label: 'Video player', sub: 'jump to 40:00', kind: 'client', icon: 'laptop', x: 140, y: 400, w: 200, appear: 4 },
+  ],
+  edges: [
+    { id: 'c-a', from: 'ctr', to: 'aes' },
+    { id: 'a-k', from: 'aes', to: 'ks', appear: 1 },
+    { id: 'k-x', from: 'ks', to: 'xor', appear: 2 },
+    { id: 'p-x', from: 'pt', to: 'xor', appear: 2 },
+    { id: 'x-c', from: 'xor', to: 'ct', appear: 2 },
+    { id: 'pl-c', from: 'player', to: 'ctr', label: 'seek', dashed: true, appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'Encrypt a counter, not the film',
+      text: [
+        'A streaming service stores a 90-minute film, 1.35 GB, encrypted with AES. In <b>CTR mode</b> AES never sees the film.',
+        'It encrypts a counter block instead: a nonce unique to this film, followed by a block number starting at 0.',
+      ],
+      focus: ['ctr', 'aes', 'c-a'],
+      flows: [{ edge: 'c-a', label: 'nonce ‖ 0', tone: 'info' }],
+      metrics: [{ label: 'Film', value: '90 min · 1.35 GB', tone: 'info' }],
+    },
+    {
+      title: 'The output is a keystream',
+      text: [
+        'AES turns the counter block into 16 random-looking bytes. Nobody without the key can predict them.',
+        'Those bytes are the <b>keystream</b>: a one-time pad made on demand.',
+      ],
+      focus: ['ctr', 'aes', 'ks', 'c-a', 'a-k'],
+      flows: [{ edge: 'c-a', label: 'nonce ‖ 0', tone: 'info' }, { edge: 'a-k', label: 'keystream', tone: 'accent', delay: 0.9 }],
+      callout: { node: 'ks', text: '7f 0c 9e 31 … (16 bytes)', below: true },
+    },
+    {
+      title: 'XOR the keystream with the data',
+      text: [
+        'Ciphertext = film block <b>XOR</b> keystream. XOR flips each data bit wherever the keystream has a 1.',
+        'Decrypting is the same operation: XOR the ciphertext with the same keystream and the film comes back.',
+      ],
+      focus: ['ks', 'pt', 'xor', 'ct', 'k-x', 'p-x', 'x-c'],
+      flows: [{ edge: 'k-x', label: 'keystream' }, { edge: 'p-x', label: 'film bytes', tone: 'info' }, { edge: 'x-c', label: 'ciphertext', tone: 'good', delay: 1.1 }],
+      callout: { node: 'pt', text: 'data 0110 ⊕ keystream 1100 = 1010', below: true },
+      takeaway: 'CTR turns a block cipher into a stream cipher.',
+    },
+    {
+      title: 'Blocks don\'t wait for each other',
+      text: [
+        'Block 1 uses counter 1, block 2 uses counter 2, and so on. No block depends on another, so eight CPU cores can each make keystream at once.',
+        'CTR is <b>parallel</b>, and the data needs no padding.',
+      ],
+      focus: ['ctr', 'aes', 'ks', 'c-a', 'a-k'],
+      flows: [{ edge: 'c-a', label: '1, 2, 3…', tone: 'info', count: 3 }, { edge: 'a-k', count: 3, delay: 0.9 }],
+      subs: { ctr: 'nonce ‖ 0, 1, 2, …', ks: 'blocks 0, 1, 2, …' },
+      metrics: [{ label: 'Film blocks', value: '84,375,000', tone: 'info' }, { label: 'Order needed', value: 'none', tone: 'good' }],
+    },
+    {
+      title: 'Jump straight to minute 40',
+      text: [
+        'The viewer skips to 40:00. At 15 MB a minute that is byte 600,000,000, so block 37,500,000.',
+        'The player sets the counter to 37,500,000 and decrypts from there. The first 39 minutes are never touched. CTR is <b>seekable</b>.',
+      ],
+      focus: ['player', 'ctr', 'aes', 'ks', 'xor', 'pt', 'pl-c', 'c-a', 'a-k', 'k-x', 'p-x'],
+      flows: [
+        { edge: 'pl-c', label: '40:00', tone: 'info' },
+        { edge: 'c-a', label: 'nonce ‖ 37,500,000', delay: 0.7 },
+        { edge: 'a-k', delay: 1.3 },
+        { edge: 'k-x', delay: 1.8 },
+        { edge: 'p-x', delay: 1.8 },
+      ],
+      states: { player: 'good' },
+      subs: { ctr: 'nonce ‖ 37,500,000', ks: 'block 37,500,000', pt: 'encrypted block 37,500,000', xor: 'gives film at 40:00' },
+      metrics: [{ label: 'Blocks skipped', value: '37,500,000', tone: 'good' }, { label: 'Decrypted first', value: '0 bytes', tone: 'good' }],
+      takeaway: 'Any block can be reached directly: just compute its counter. The nonce must never repeat, as the next lesson shows.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'In CTR mode, what actually passes through the AES block cipher?',
+      options: ['The plaintext blocks', 'The ciphertext of the previous block', 'Nonce ‖ counter blocks', 'The key itself'],
+      answer: 2,
+      why: 'CTR encrypts counter blocks to make keystream; the data only meets AES\'s output through XOR.',
+    },
+    {
+      q: 'A 1.6 GB encrypted log uses CTR. You need bytes 800,000,000 to 800,000,015. Which block do you decrypt?',
+      options: ['Block 50,000,000, directly', 'All blocks from 0 up to 50,000,000', 'Block 800,000,000', 'You must decrypt the whole file'],
+      answer: 0,
+      why: '800,000,000 ÷ 16 = 50,000,000. Set the counter there and make one block of keystream; CTR needs nothing before it.',
+    },
+  ],
+  readMore: [
+    { title: 'Cipher block modes', url: 'https://cryptobook.nakov.com/symmetric-key-ciphers/cipher-block-modes' },
+  ],
+});
