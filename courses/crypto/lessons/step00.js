@@ -121,3 +121,113 @@ window.LESSONS.push({
     { title: 'Encryption: symmetric and asymmetric', url: 'https://cryptobook.nakov.com/encryption-symmetric-and-asymmetric' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'kerckhoffs',
+  step: 0,
+  title: 'Secret key, public design',
+  summary: 'An attacker has the full AES specification and the ciphertext; only the 128-bit key is missing, and trying every key would take about 10¹⁹ years.',
+  nodes: [
+    { id: 'design', label: 'AES design', sub: 'published, reviewed', kind: 'data', tag: 'public', icon: 'book', x: 130, y: 100, w: 190 },
+    { id: 'key', label: 'Secret key', sub: '128 random bits', kind: 'data', tag: 'secret', icon: 'key', x: 130, y: 440, w: 190 },
+    { id: 'enc', label: 'Encrypt', sub: 'AES-128', kind: 'service', tag: 'cipher', icon: 'lock', x: 420, y: 270, w: 170 },
+    { id: 'ct', label: 'Ciphertext', sub: 'sent in the open', kind: 'data', icon: 'file', x: 790, y: 270, w: 190 },
+    { id: 'atk', label: 'Attacker', sub: 'knows AES, not the key', kind: 'external', tag: 'attacker', icon: 'mask', x: 790, y: 90, w: 210, appear: 1 },
+    { id: 'rig', label: 'Cracking rig', sub: '10¹² keys / second', kind: 'tool', icon: 'gpu', x: 540, y: 450, w: 210, appear: 2 },
+  ],
+  edges: [
+    { id: 'd-e', from: 'design', to: 'enc', label: 'algorithm', dashed: true },
+    { id: 'k-e', from: 'key', to: 'enc', label: 'key' },
+    { id: 'e-c', from: 'enc', to: 'ct', label: 'ciphertext' },
+    { id: 'd-a', from: 'design', to: 'atk', label: 'reads spec', dashed: true, appear: 1 },
+    { id: 'r-c', from: 'rig', to: 'ct', label: 'try a key', appear: 2 },
+  ],
+  steps: [
+    {
+      title: 'Two inputs: the design and the key',
+      text: [
+        'A cipher like AES has two parts: the algorithm, which is public, and a key, which only you know.',
+        '<b>Kerckhoffs\'s principle</b>: a system should stay secure even if everything except the key is public.',
+      ],
+      focus: ['design', 'key', 'enc', 'ct', 'd-e', 'k-e', 'e-c'],
+      flows: [{ edge: 'd-e', label: 'AES' }, { edge: 'k-e', label: 'key', delay: 0.3 }, { edge: 'e-c', label: '9f3a…', tone: 'info', delay: 1.1 }],
+      metrics: [{ label: 'Public', value: 'algorithm', tone: 'info' }, { label: 'Secret', value: 'key only', tone: 'good' }],
+    },
+    {
+      title: 'Assume the attacker knows the design',
+      text: [
+        'The attacker reads the AES spec, downloads open-source code and captures the ciphertext. That is fine.',
+        'Hiding the algorithm instead, <b>security through obscurity</b>, fails once someone reverse-engineers it, and a secret design never gets public review.',
+      ],
+      focus: ['design', 'atk', 'ct', 'd-a'],
+      flows: [{ edge: 'd-a', label: 'spec', tone: 'warn' }],
+      states: { atk: 'warn' },
+      callout: { node: 'atk', text: 'I have the spec, the code and the ciphertext. No key.', below: true },
+    },
+    {
+      title: 'All that is left: guess the key',
+      text: [
+        'Without a flaw in AES, the only attack is <b>brute force</b>: try keys one by one until the ciphertext decrypts to sense.',
+        'This rig tries a trillion (10¹²) keys every second.',
+      ],
+      focus: ['rig', 'ct', 'key', 'r-c'],
+      flows: [{ edge: 'r-c', label: 'key #1', tone: 'bad' }, { edge: 'r-c', label: 'key #2', tone: 'bad', delay: 0.5 }, { edge: 'r-c', label: 'key #3', tone: 'bad', delay: 1.0 }],
+      metrics: [{ label: 'Possible keys', value: '2¹²⁸ ≈ 3.4×10³⁸', tone: 'info' }, { label: 'Speed', value: '10¹² / s', tone: 'warn' }],
+    },
+    {
+      title: '10¹⁹ years',
+      text: [
+        '3.4×10³⁸ keys at 10¹² per second is about 3.4×10²⁶ seconds: roughly <b>10¹⁹ years</b> to try them all.',
+        'The universe is about 1.4×10¹⁰ years old. A billion such rigs still need ten billion years.',
+      ],
+      focus: ['rig', 'ct', 'key', 'r-c'],
+      flows: [{ edge: 'r-c', label: 'still guessing', tone: 'warn', count: 2 }],
+      states: { key: 'good', ct: 'good' },
+      metrics: [{ label: 'Time to try all', value: '≈ 10¹⁹ years', tone: 'good' }, { label: 'Universe age', value: '1.4×10¹⁰ years', tone: 'info' }],
+      takeaway: 'A 128-bit key cannot be brute-forced. Attackers look for other weaknesses.',
+    },
+    {
+      title: 'A 40-bit key falls in a second',
+      text: [
+        'In the 1990s, US export rules limited some products to 40-bit keys, so-called <b>export-grade</b> crypto.',
+        '2⁴⁰ is about 1.1×10¹² keys: this same rig tries them all in about one second.',
+      ],
+      focus: ['rig', 'ct', 'key', 'r-c'],
+      flows: [{ edge: 'r-c', label: 'found it', tone: 'bad' }],
+      subs: { key: '40 bits (export grade)' },
+      states: { key: 'bad', ct: 'bad', rig: 'bad' },
+      metrics: [{ label: 'Possible keys', value: '2⁴⁰ ≈ 1.1×10¹²', tone: 'bad' }, { label: 'Time to try all', value: '≈ 1 second', tone: 'bad' }],
+    },
+    {
+      title: 'Each bit doubles the work',
+      text: [
+        'Going from 40 to 128 bits does not make the attack 3 times harder: it makes it 2⁸⁸ times harder, because every extra bit <b>doubles</b> the keys.',
+        'So keep the design public, the key secret, and the key long.',
+      ],
+      focus: ['design', 'key', 'enc', 'ct', 'd-e', 'k-e', 'e-c'],
+      flows: [{ edge: 'k-e', label: '128-bit key', tone: 'good' }, { edge: 'e-c', label: '9f3a…', tone: 'good', delay: 0.8 }],
+      subs: { key: '128 random bits' },
+      states: { key: 'good', design: 'good' },
+      metrics: [{ label: '40 → 128 bits', value: '2⁸⁸ × more work', tone: 'good' }],
+      takeaway: 'Public algorithm, secret key, long key.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'DES uses 56-bit keys. At 10¹² keys per second, roughly how long does it take to try all of them?',
+      options: ['About 20 hours', 'About 2,000 years', 'About 10¹⁹ years', 'About one second'],
+      answer: 0,
+      why: '2⁵⁶ ≈ 7.2×10¹⁶ keys ÷ 10¹² per second ≈ 72,000 seconds, about 20 hours. That is why DES was retired.',
+    },
+    {
+      q: 'A vendor says: "Our cipher is proprietary and secret, so it is safer than AES." What is the best reply?',
+      options: ['Agreed: attackers cannot attack what they cannot see', 'A secret design leaks eventually and was never publicly reviewed; only the key should be secret', 'Only if its key is longer than 128 bits'],
+      answer: 1,
+      why: 'Kerckhoffs\'s principle: assume the attacker knows the algorithm. Public, well-studied ciphers are trusted precisely because many experts failed to break them.',
+    },
+  ],
+  readMore: [
+    { title: 'Cryptography – overview', url: 'https://cryptobook.nakov.com/cryptography-overview' },
+    { title: 'Encryption: symmetric and asymmetric', url: 'https://cryptobook.nakov.com/encryption-symmetric-and-asymmetric' },
+  ],
+});
