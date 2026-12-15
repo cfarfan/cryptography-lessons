@@ -189,3 +189,120 @@ window.LESSONS.push({
     { title: 'Exercises: ChaCha20-Poly1305', url: 'https://cryptobook.nakov.com/symmetric-key-ciphers/exercises-chacha20-poly1305' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'padding-oracle',
+  step: 7,
+  title: 'The padding oracle',
+  summary: 'A server that answers "bad padding" differently from "bad session" lets an attacker decrypt an AES-CBC cookie byte by byte, with no key.',
+  nodes: [
+    { id: 'att', label: 'Attacker', sub: 'copied a victim\'s cookie', kind: 'external', tag: 'attacker', icon: 'mask', x: 110, y: 250, w: 190 },
+    { id: 'srv', label: 'Web server', sub: 'AES-CBC session cookie', kind: 'service', icon: 'server', x: 540, y: 250, w: 210 },
+    { id: 'pad', label: 'PKCS#7 padding', sub: '3 bytes short → 03 03 03', kind: 'note', x: 830, y: 250, w: 200, appear: 1, hide: 5 },
+    { id: 'res', label: 'Cookie plaintext', sub: '48 bytes, all unknown', kind: 'data', icon: 'token', x: 540, y: 450, w: 260, appear: 3 },
+  ],
+  edges: [
+    { id: 'a-s', from: 'att', to: 'srv', bend: -50 },
+    { id: 's-a', from: 'srv', to: 'att', bend: -50, appear: 2 },
+    { id: 's-p', from: 'srv', to: 'pad', dashed: true, appear: 1 },
+    { id: 'a-r', from: 'att', to: 'res', label: 'byte by byte', dashed: true, appear: 3 },
+  ],
+  steps: [
+    {
+      title: 'An encrypted cookie',
+      text: [
+        'A site keeps the session in a cookie: 48 bytes encrypted with AES-CBC, plus an IV. The attacker copied a victim\'s cookie but cannot read it.',
+        'The server will decrypt any cookie sent to it. That makes it a free <b>decryption service</b>, if it talks too much.',
+      ],
+      focus: ['att', 'srv', 'a-s'],
+      flows: [{ edge: 'a-s', label: 'cookie' }],
+      metrics: [{ label: 'Cookie', value: '3 blocks · 48 bytes', tone: 'info' }, { label: 'Key known', value: 'no', tone: 'info' }],
+    },
+    {
+      title: 'CBC needs padding',
+      text: [
+        'CBC works on full 16-byte blocks, so the last block is filled with <b>padding</b>: N missing bytes become N copies of the byte N.',
+        'After decrypting, the server checks that padding before anything else.',
+      ],
+      focus: ['srv', 'pad', 's-p'],
+      flows: [{ edge: 's-p', label: 'last block', tone: 'info' }],
+      states: { srv: 'pulse' },
+      callout: { node: 'pad', text: 'ends 03 03 03 ✓ · ends 03 07 03 ✗', below: true },
+    },
+    {
+      title: 'Two different errors',
+      text: [
+        'Broken padding returns "padding error". Valid padding with garbage inside returns "invalid session".',
+        'Those two answers leak one fact about the decrypted bytes. A server that leaks it is a <b>padding oracle</b>.',
+      ],
+      focus: ['att', 'srv', 'a-s', 's-a'],
+      flows: [
+        { edge: 'a-s', label: 'tweaked cookie', tone: 'warn' },
+        { edge: 's-a', label: 'padding error', tone: 'bad', delay: 0.9 },
+      ],
+      callout: { node: 'srv', text: '500 padding error  vs  403 invalid session', below: true },
+      takeaway: 'Any observable difference (message, status code, timing) can be the oracle.',
+    },
+    {
+      title: 'Guess one byte, up to 256 tries',
+      text: [
+        'In CBC, the previous ciphertext block is XORed into the next plaintext. The attacker changes its last byte, trying 0 to 255.',
+        'When the answer flips to "invalid session", that byte decrypted to <code>01</code>: valid padding. One XOR then gives the <b>real plaintext byte</b>.',
+      ],
+      focus: ['att', 'srv', 'res', 'a-s', 's-a', 'a-r'],
+      flows: [
+        { edge: 'a-s', label: 'guess 0x00…0xff', tone: 'warn', count: 3 },
+        { edge: 's-a', label: 'invalid session', tone: 'good', delay: 1.2 },
+        { edge: 'a-r', label: '1 byte', tone: 'bad', delay: 2.0 },
+      ],
+      subs: { res: '47 unknown · 1 byte found' },
+      metrics: [{ label: 'Requests for this byte', value: '≤ 256', tone: 'warn' }],
+    },
+    {
+      title: 'Repeat for every byte',
+      text: [
+        'Next the attacker aims for padding <code>02 02</code>, then <code>03 03 03</code>, moving one byte left each time, block by block.',
+        'The whole cookie falls in at most 48 × 256 = 12,288 requests: minutes of <b>automated</b> traffic.',
+      ],
+      focus: ['att', 'srv', 'res', 'a-s', 's-a', 'a-r'],
+      flows: [
+        { edge: 'a-s', tone: 'warn', count: 3 },
+        { edge: 's-a', tone: 'good', delay: 1.0, count: 2 },
+        { edge: 'a-r', label: 'next byte', tone: 'bad', delay: 1.8 },
+      ],
+      states: { res: 'bad' },
+      subs: { res: 'user=ana;role=admin;sid=8f1c…' },
+      metrics: [{ label: 'Max requests', value: '12,288', tone: 'bad' }, { label: 'Key needed', value: 'no', tone: 'bad' }],
+    },
+    {
+      title: 'The fix: check a tag first',
+      text: [
+        'With an AEAD such as AES-GCM there is no padding, and the tag is checked before decrypting. Every tampered cookie fails the same way, so there is nothing to learn.',
+        'Also return one <b>uniform error</b> with the same timing for every failure.',
+      ],
+      focus: ['att', 'srv', 'a-s', 's-a'],
+      flows: [{ edge: 'a-s', label: 'tweaked cookie', tone: 'warn' }, { edge: 's-a', label: 'tag ✗ (always)', tone: 'good', delay: 0.9 }],
+      states: { srv: 'good', att: 'bad' },
+      subs: { srv: 'AES-GCM: tag checked first' },
+      metrics: [{ label: 'Distinct errors', value: '1', tone: 'good' }, { label: 'Bytes leaked', value: '0', tone: 'good' }],
+      takeaway: 'Authenticate before you decrypt, and fail the same way every time.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A CBC server returns HTTP 500 for bad padding and HTTP 200 with "please log in" for a bad session. Is that a padding oracle?',
+      options: ['No: neither message mentions padding', 'Yes: the status codes differ, which is all the attacker needs', 'Only if the attacker knows the key', 'No: HTTPS hides the status code'],
+      answer: 1,
+      why: 'The oracle is any observable difference between "padding invalid" and "padding valid". Different codes, messages or response times all count.',
+    },
+    {
+      q: 'Roughly how many requests, at most, to decrypt a 32-byte CBC cookie through a padding oracle?',
+      options: ['32', '256', '8,192', '2¹²⁸'],
+      answer: 2,
+      why: 'Up to 256 guesses per byte: 32 × 256 = 8,192. Byte-at-a-time turns an impossible search into a small one.',
+    },
+  ],
+  readMore: [
+    { title: 'Cipher block modes', url: 'https://cryptobook.nakov.com/symmetric-key-ciphers/cipher-block-modes' },
+  ],
+});
