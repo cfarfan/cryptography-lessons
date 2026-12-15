@@ -126,7 +126,7 @@ window.LESSONS.push({
     {
       title: 'The attacker sees one signed request',
       text: [
-        'The attacker gets one message and its tag: from their own account, a log file or a proxy. The key stays secret.',
+        'The attacker gets <b>one message and its tag</b>: from their own account, a log file or a proxy. The key stays secret.',
         'That is all they need, because of how SHA-256 is built.',
       ],
       focus: ['cli', 'atk', 'c-x'],
